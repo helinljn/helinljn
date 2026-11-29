@@ -1,0 +1,21 @@
+{% extends "tasks/base.html" %}
+
+{% block content %}
+    <h1>{{ project.name }}</h1>
+
+    <h2>项目任务</h2>
+
+    <ul>
+        {% for task in tasks %}
+            <li>
+                <a href="{% url 'task_detail' task.id %}">
+                    {{ task.title }}
+                </a>
+                —
+                {% if task.is_done %}已完成{% else %}未完成{% endif %}
+            </li>
+        {% empty %}
+            <li>该项目暂无任务</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

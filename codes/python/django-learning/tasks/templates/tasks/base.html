@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>任务管理器</title>
+</head>
+<body>
+    <header>
+        <a href="{% url 'project_list' %}">项目列表</a>
+        |
+        <a href="{% url 'task_list' %}">任务列表</a>
+        |
+        <a href="{% url 'task_create' %}">新建任务</a>
+
+        {% if user.is_authenticated %}
+            <span>当前用户：{{ user.username }}</span>
+
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">退出</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}">登录</a>
+            |
+            <a href="{% url 'register' %}">注册</a>
+        {% endif %}
+    </header>
+
+    <hr>
+
+    <main>
+        {% if messages %}
+            <ul>
+                {% for message in messages %}
+                    <li>{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+</body>
+</html>

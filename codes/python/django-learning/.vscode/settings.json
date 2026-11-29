@@ -1,0 +1,18 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:conda",
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "python.defaultInterpreterPath": "C:\\Users\\${env:USERNAME}\\.conda\\envs\\py312\\python.exe",
+
+    "search.exclude": {
+        "**/aaa": true,
+        "**/bbb": true
+    },
+
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.vscode": true,
+        "**/db.sqlite3": true,
+        "**/__pycache__": true,
+    }
+}

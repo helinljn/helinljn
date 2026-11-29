@@ -1,0 +1,19 @@
+{% extends "tasks/base.html" %}
+
+{% block content %}
+    <h1>项目列表</h1>
+
+    <ul>
+        {% for project in projects %}
+            <li>
+                <a href="{% url 'project_detail' project.id %}">
+                    {{ project.name }}
+                </a>
+
+                — {{ project.task_count }} 个任务
+            </li>
+        {% empty %}
+            <li>暂无项目</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

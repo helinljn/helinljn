@@ -1,0 +1,28 @@
+{% extends "tasks/base.html" %}
+
+{% block content %}
+    <h1>{{ task.title }}</h1>
+    <p>
+        {% if task.is_done %}
+            已完成
+        {% else %}
+            未完成
+        {% endif %}
+    </p>
+
+    {% if task.project %}
+        <p>所属项目：{{ task.project.name }}</p>
+    {% else %}
+        <p>所属项目：未分配</p>
+    {% endif %}
+
+    {% if user.is_authenticated and task.owner_id == user.id %}
+        <p>
+            <a href="{% url 'task_update' task.id %}">编辑任务</a>
+        </p>
+
+        <p>
+            <a href="{% url 'task_delete' task.id %}">删除任务</a>
+        </p>
+    {% endif %}
+{% endblock %}

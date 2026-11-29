@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>注册</title>
+</head>
+<body>
+    <h1>注册账号</h1>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">注册</button>
+    </form>
+
+    <p>
+        已有账号？
+        <a href="{% url 'login' %}">前往登录</a>
+    </p>
+</body>
+</html>
