@@ -10,3 +10,6 @@ dependencies:
   - mysqlclient=2.3.2
   - python-decouple
   - requests
+  - pip
+  - pip:
+    - django-simpleui==2026.1.13
