@@ -3,6 +3,9 @@ from django.contrib import admin
 from .models import Project, Task
 
 
+admin.site.site_header = 'TLBB管理后台'
+admin.site.site_title = 'TLBB管理后台'
+admin.site.index_title = 'TLBB管理后台'
 admin.site.register(Project)
 
 
