@@ -377,7 +377,7 @@ client = Client()
 
 在实验环境停止 Redis（由你决定，不在主项目自动执行），观察：
 
-- `IGNORE_EXCEPTIONS=False`：`cache.get/set` 可能抛 `ConnectionInterrupted`；
+- `IGNORE_EXCEPTIONS=False`：`cache.get/set` 抛底层 redis-py 异常（`ConnectionError`/`TimeoutError`）；`ConnectionInterrupted` 只是 django-redis 内部包装，不由调用者捕获；
 - `IGNORE_EXCEPTIONS=True`：读可能变成默认值，写可能静默丢弃；
 - Session 读取异常会被 cache session backend 吞掉，表现为匿名；
 - Session 写入可能失败，取决于调用路径；
@@ -430,7 +430,7 @@ redis-cli -n 15 --scan --pattern 'django-learning:test:*'
 
 | 症状 | 可能原因 |
 | --- | --- |
-| `ConnectionInterrupted` | Redis 未启动、端口/URL/网络错误 |
+| `redis.exceptions.ConnectionError` / `TimeoutError` | Redis 未启动、端口/URL/网络错误；django-redis 内部包装为 `ConnectionInterrupted` |
 | 缓存永远 miss | key 前缀/DB/序列化/错误被忽略 |
 | 登录后立刻匿名 | Session DB/别名不一致、Redis 清空、超时 |
 | 多人之间会话串扰 | 共享 Redis DB/前缀，或错误 key 隔离 |

@@ -198,7 +198,7 @@ client.get/post/generic(...)
 
 ### 11.1 断点路线
 
-调试配置使用项目解释器，设置 `justMyCode: false`，命令为 `manage.py test tasks.tests.TaskListTests --noinput --verbosity 2 --parallel=1`。测试标签是点分模块/类路径；`tasks` 表示应用目录发现（本机 13 项），`tasks accounts` 合起来是 14 项。不要把 `tasks/tests.py` 当文件路径标签传入；不要首先运行全部并行测试。
+项目已有 `.vscode/launch.json`，但其中只有名为 "Django Server" 的 runserver 配置，并没有测试专用配置。若要在 VS Code 中调试测试，可自行新增一个调试配置（非项目现状）：选择项目解释器，设置 `justMyCode: false`，程序参数为 `manage.py test tasks.tests.TaskListTests --noinput --verbosity 2 --parallel=1`。测试标签是点分模块/类路径；`tasks` 表示应用目录发现（本机 13 项），`tasks accounts` 合起来是 14 项。不要把 `tasks/tests.py` 当文件路径标签传入；不要首先运行全部并行测试。
 
 | 顺序 | 模块与符号 | 观察重点 |
 | --- | --- | --- |

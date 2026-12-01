@@ -82,7 +82,7 @@ redis-cli ping
 MySQL 可用：
 
 ```bash
-mysqladmin ping -h 127.0.0.1 -u django -p
+mysqladmin ping -h 127.0.0.1 -u django_lab -p
 ```
 
 ## 4. MySQL 专用数据库和最小权限
@@ -100,9 +100,9 @@ CREATE DATABASE test_django_learning_lab
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-CREATE USER 'django'@'127.0.0.1' IDENTIFIED BY 'django';
-GRANT ALL PRIVILEGES ON django_learning_lab.* TO 'django'@'127.0.0.1';
-GRANT ALL PRIVILEGES ON test_django_learning_lab.* TO 'django'@'127.0.0.1';
+CREATE USER 'django_lab'@'127.0.0.1' IDENTIFIED BY 'django_lab';
+GRANT ALL PRIVILEGES ON django_learning_lab.* TO 'django_lab'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON test_django_learning_lab.* TO 'django_lab'@'127.0.0.1';
 FLUSH PRIVILEGES;
 ```
 
@@ -160,7 +160,7 @@ redis-cli -n 15 FLUSHDB
 ```powershell
 $env:MYSQL_DATABASE = 'django_learning_lab'
 $env:MYSQL_TEST_DATABASE = 'test_django_learning_lab'
-$env:MYSQL_USER = 'django'
+$env:MYSQL_USER = 'django_lab'
 $env:MYSQL_PASSWORD = 'your-local-password'
 $env:MYSQL_HOST = '127.0.0.1'
 $env:MYSQL_PORT = '3306'

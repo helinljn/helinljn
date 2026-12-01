@@ -148,6 +148,8 @@ Resolver 将 URL 转换为“视图 callable + 参数”。视图只需遵守请
 
 ### 5.1 模型类不只是数据库表
 
+以下为**示意**模型，字段有省略；当前项目的完整定义见 `tasks/models.py`：
+
 ```python
 class Task(models.Model):
     title = models.CharField(max_length=200)

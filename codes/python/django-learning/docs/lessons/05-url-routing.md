@@ -29,7 +29,9 @@ BaseHandler.resolve_request(request)
 当前业务路由摘要：
 
 ```text
-config.urls
+config.urls（按 config/urls.py 的声明顺序）
+  'admin/' + admin.site.urls           另一棵嵌套路由树
+  'accounts/' + include(auth.urls)     另一棵嵌套路由树
   ''                                   tasks.views.home（未命名）
   'health/'                            tasks.views.health（未命名）
   'projects/'                          project_list
@@ -41,8 +43,6 @@ config.urls
       '<int:task_id>/delete/'          task_delete
       '<int:task_id>/'                 task_detail
   'register/'                          register
-  'admin/' + admin.site.urls           另一棵嵌套路由树
-  'accounts/' + include(auth.urls)     另一棵嵌套路由树
 ```
 
 匹配输入是 `request.path_info`，不带 query string。比如 `/tasks/7/edit/?next=x` 只用 `/tasks/7/edit/` 匹配，`next` 留在 `request.GET`。

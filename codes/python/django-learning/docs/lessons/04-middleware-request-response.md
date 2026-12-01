@@ -9,7 +9,7 @@
 - CSRF、登录装饰器、Session 后端与模板引擎只讲到接口边界，后续专题深入。
 - **已执行**：静态读取中间件核心、项目配置、Session/Auth/Message 及相关请求/异常源码。
 - **未执行**：没有运行 VS Code 或发送真实网络 HTTP 请求。
-- **已运行核对**：只读执行 QueryDict、实验 C 的内存中间件 mock，以及 Test Client 请求 `/tasks/`；正常/短路 trace 与文中一致，Test Client 得到 200、`SimpleLazyObject`、session/message 属性和 `task_list`。没有创建或修改数据库数据。
+- **已运行核对**：只读执行 QueryDict、实验 C 的内存中间件 mock，以及在**测试库环境、默认 `testserver` host** 下用 Test Client 请求 `/tasks/`；正常/短路 trace 与文中一致，Test Client 得到 200、`SimpleLazyObject`、session/message 属性和 `task_list`。未修改开发数据库数据。
 
 ## 一、架构位置与项目入口
 
@@ -455,7 +455,7 @@ print(mutable.getlist('tag'), mutable.urlencode())
 
 ```python
 from django.test import Client
-r = Client().get('/tasks/?status=todo&mine=0', HTTP_HOST='127.0.0.1')
+r = Client().get('/tasks/?status=todo&mine=0')  # 默认 host 为 testserver
 request = r.wsgi_request
 print(r.status_code)
 print(request.GET.get('status'), request.GET.getlist('status'))
@@ -463,7 +463,16 @@ print(type(request.session), type(request.user), hasattr(request, '_messages'))
 print(request.resolver_match.url_name)
 ```
 
-`mine=0` 让项目视图无需读取 user 做过滤；但模板 context processor 是否求值 user 要单独观察，不能由此推断全请求零用户求值。编写时已用 Test Client 只读执行，得到 200、QueryDict 值 `todo`、session/message 属性及 `url_name='task_list'`；未创建或修改数据库数据。
+`mine=0` 让项目视图无需读取 user 做过滤；但模板 context processor 是否求值 user 要单独观察，不能由此推断全请求零用户求值。
+
+此实验须在**已迁移数据库的 TestCase / 测试库环境**中运行（例如在测试数据库已初始化的会话或 `manage.py test` 内），不要直接在裸 `manage.py shell` 中执行：
+
+- 裸 shell 中 `ALLOWED_HOSTS=[]` 且未调用 `setup_test_environment()`，Test Client 的默认 host `testserver` 会被 `CommonMiddleware` 拒绝，先返回 400，`request.user` 甚至不存在；
+- 即便放宽 host 校验，当前 checkout 没有迁移过的 `db.sqlite3`，而 `task_list()` 的 `Paginator(tasks, 2).get_page()` 会强制 `QuerySet.count()` 触发 SQL，此时会抛 `OperationalError`（`unable to open database file` 或 `no such table: tasks_task`，取决于 SQLite 文件是否已存在）。
+
+因此示例中不传自定义 `HTTP_HOST`：测试环境会把 `ALLOWED_HOSTS` 设为 `['testserver']`，自定义 host（如 `127.0.0.1`）会先被 400 拒绝。
+
+在测试库环境、默认 `testserver` host 下，编写时用 Test Client 只读执行得到 200、QueryDict 值 `todo`、session/message 属性及 `url_name='task_list'`；测试库由测试运行器创建和销毁，未修改开发数据库数据。
 
 ### 实验 C：用 mock 验证中间件顺序和短路
 
@@ -567,7 +576,7 @@ print(trace, r.content)
 - 静态读取 `django.core.handlers.base`、`django.core.handlers.exception`、`django.utils.deprecation`、`django.http.request`、`django.utils.datastructures`。
 - 静态读取 Session/Auth/Message middleware、`django.contrib.auth.get_user()` 的相关实现。
 - 读取项目 `config/settings.py` 与 `tasks/views.py`，将中间件职责对应当前路由和视图。
-- 用本机 Python 做无写入运行核对：QueryDict、实验 C 正常与 A 短路 trace；Test Client 只读 GET `/tasks/` 返回 200，并安装 session、SimpleLazyObject user、messages 与 `task_list` 路由元数据。没有构造真实网络请求。
+- 用本机 Python 做无写入运行核对：QueryDict、实验 C 正常与 A 短路 trace；在测试库环境、默认 `testserver` host 下，Test Client 只读 GET `/tasks/` 返回 200，并安装 session、SimpleLazyObject user、messages 与 `task_list` 路由元数据。裸 shell 中该请求先因 `ALLOWED_HOSTS` 返回 400，放宽 host 后因 `Paginator.count()` 的 SQL 抛 `OperationalError`；没有构造真实网络请求。
 
 ### 学习者待验证
 

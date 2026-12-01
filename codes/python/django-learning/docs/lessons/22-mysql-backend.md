@@ -217,7 +217,7 @@ python manage.py sqlmigrate tasks 0004_task_owner --settings=config.settings_mys
 
 MySQL 的事务能力和 DDL 事务能力是不同问题：
 
-- InnoDB 支持事务，但 MySQL 的 DDL 变更不能按普通 DML 一样回滚；
+- InnoDB 支持事务，但 InnoDB 下大多数 DDL 会隐式提交，不能像普通 DML 那样回滚（具体语句与 MySQL 版本有例外）；
 - Django migration 的 `atomic` 标志不等于“所有 DDL 都可回滚”；
 - 迁移中途失败后，不能假设数据库自动回到迁移前；
 - 生产变更要备份、先演练、拆分高风险步骤，不能只依赖 `migrate`。
