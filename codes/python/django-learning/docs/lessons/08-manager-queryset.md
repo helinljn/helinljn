@@ -57,7 +57,7 @@ Task.objects（ManagerDescriptor 返回管理器）
         → QuerySet.filter(...)
 ```
 
-`QuerySet.as_manager()` 是对同一机制的另一种入口，并标记 `_built_with_as_manager` 供迁移序列化。若自定义 QuerySet 方法需要直接出现在 `Model.objects` 上，这是常用设计；若动态生成 Manager 需要进迁移，应给可导入的命名子类，而不是依赖局部动态类。
+`QuerySet.as_manager()` 是对同一机制的另一种入口，并标记 `_built_with_as_manager`。注意管理器要进迁移必须 `use_in_migrations = True`（默认 False，见 `migrations/state.py:897-915`），且必须是模块级可导入的类；否则迁移状态里只会得到普通 `models.Manager()` 或直接跳过。
 
 ### 2.2 get_queryset 与数据库路由
 
@@ -109,7 +109,7 @@ qs1 ── Query1：is_done=False + order_by，缓存 None
 
 ### 4.2 典型链式方法做了什么
 
-- `filter()/exclude()`：`_filter_or_exclude()` 先 `_chain()`，再把 `Q` 加到新 Query 的 `where`；已切片查询禁止继续 filter。
+- `filter()/exclude()`：先判 `(args or kwargs) and self.query.is_sliced`，再 `_chain()` 并把 `Q` 加到新 Query 的 `where`；所以切片后**带条件**的 filter/exclude 抛 `TypeError`，**无参** `filter()` 不抛；
 - `order_by()`：克隆后清旧排序、加新排序；已切片查询禁止重排。
 - `select_related()/prefetch_related()`：克隆后修改 Query 的关系选择或 QuerySet 的预取声明。
 - `all()`：返回 `_chain()`，即使结果缓存已存在，新 QuerySet 也不复用旧缓存。

@@ -228,7 +228,7 @@ return ResolverMatch(
 
 `path(..., kwargs={'x': ...})` 的 default args 与 URL 捕获合并时，default_args 在展开顺序上覆盖同名捕获值；应避免重名以保持可读性。正常项目没有这种冲突。
 
-`URLPattern` 不需要再检查 `new_path`：endpoint 的 `\Z` 已确保叶子消费到结尾。
+`URLPattern` 本身不检查 `new_path`：`path()` 的 endpoint 靠 `_route_to_regex()` 追加的 \Z 保证消费到结尾；但 `re_path()` 只有 endpoint 且正则以 `$` 结尾时才走 `fullmatch()`，否则走 `search()`——`re_path(r'^foo')` 会匹配 `foobar/` 并把尾部剩余丢弃，视图照常调用，不会报错。
 
 ### 4.2 分枝：`URLResolver.resolve(path)`
 

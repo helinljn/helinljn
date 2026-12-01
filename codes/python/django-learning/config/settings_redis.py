@@ -8,8 +8,11 @@ The default ``config.settings`` remains SQLite with database-backed sessions.
 This module must not be used as the project's default settings because the
 core test suite must not require a running Redis instance.
 
-Redis databases and key prefixes are intentionally separate for cache and
-sessions. Never point these at a shared production Redis database.
+Cache and sessions share Redis DB 0 and are isolated by key prefix instead of
+by database number. Numbered databases are not portable: Redis Cluster supports
+only DB 0, and many managed Redis services ship ``databases 1``, so ``SELECT 1``
+fails with "DB index is out of range". Prefix isolation also makes cleanup
+explicit: delete by ``SCAN MATCH <prefix>*`` instead of ``FLUSHDB``.
 """
 
 import os
@@ -26,7 +29,7 @@ CACHES = {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": os.environ.get(
             "REDIS_CACHE_URL",
-            "redis://127.0.0.1:6379/1",
+            "redis://127.0.0.1:6379/0",
         ),
         "KEY_PREFIX": "django-learning:cache",
         "TIMEOUT": 300,
@@ -41,7 +44,7 @@ CACHES = {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": os.environ.get(
             "REDIS_SESSION_URL",
-            "redis://127.0.0.1:6379/2",
+            "redis://127.0.0.1:6379/0",
         ),
         "KEY_PREFIX": "django-learning:sessions",
         "TIMEOUT": 60 * 60 * 24 * 14,

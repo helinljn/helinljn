@@ -414,7 +414,7 @@ reporter 能遍历异常链、traceback frame、源码上下文、局部变量�
 所以：
 
 - 当前项目 `DEBUG=True` 只能用于受控本机学习；
-- 不要把 debug 页截图随意分享，里面可能有 SECRET_KEY、session、数据库信息、请求 token；
+- 不要把 debug 页截图随意分享：命中敏感名的设置与 META 项（含 SECRET_KEY、`HTTP_COOKIE`）会被 `cleanse_setting()` 掩码成 `********************`，但局部变量、GET 参数、POST 值与 Cookie 值会**原样显示**，`DATABASES` 的 NAME/USER 也会露出；
 - 生产 DEBUG=False 使客户端响应友好，但日志、邮件、APM 仍需访问控制和脱敏；
 - `DEBUG_PROPAGATE_EXCEPTIONS` 是调试传播开关，不应拿它替代生产错误处理。
 

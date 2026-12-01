@@ -47,7 +47,7 @@ manage.py
 
 `test.Command` 在生成参数解析器时就查询 runner 类，使自定义 runner 能添加参数；`handle()` 再实例化它，失败数非零时退出码为 1。
 
-`DiscoverRunner` 的默认组件是 `unittest.defaultTestLoader`、`unittest.TestSuite` 和 `unittest.TextTestRunner`。`build_suite()` 支持 Python 路径、类、方法和文件/目录，默认发现模式为 `test*.py`；再按 tag、名称模式、反向或 shuffle 规则组织测试。调试时先单线程运行，避免 `--parallel` 多进程打乱断点和日志。
+`DiscoverRunner` 的默认组件是 `unittest.defaultTestLoader`、`unittest.TestSuite` 和 `unittest.TextTestRunner`。`build_suite()` 接受点分模块/类/方法标签与**目录**路径，默认发现模式为 `test*.py`；**文件路径标签不支持**，5.2 会直接抛 `RuntimeError`（`test/runner.py:894-901`），提示改用点分模块名或目录；再按 tag、名称模式、反向或 shuffle 规则组织测试。调试时先单线程运行，避免 `--parallel` 多进程打乱断点和日志。
 
 `run_tests()` 的顺序很重要：先发现 suite，再从每个测试的 `databases` 属性收集实际使用的数据库别名。`databases="__all__"` 表示所有别名；这样未用的数据库不必建立。`_get_databases()` 同时收集 `serialized_rollback` 需求。
 

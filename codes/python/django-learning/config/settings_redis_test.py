@@ -5,9 +5,10 @@ Use only for the opt-in Redis test run:
     python manage.py test tasks accounts \
         --settings=config.settings_redis_test
 
-The test cache and sessions use Redis DB 14 and 15 by default, with distinct
-prefixes. Do not run this against a shared Redis instance. Cleanup must target
-only these two dedicated databases.
+The test cache and sessions share DB 0 with the development entries and are
+isolated by the ``django-learning:test:*`` prefixes. Do not run this against a
+shared Redis instance. Cleanup must target those prefixes only
+(``SCAN MATCH`` + ``DEL``), never ``FLUSHDB``/``FLUSHALL``.
 """
 
 import os
@@ -20,7 +21,7 @@ CACHES = {
         **CACHES["default"],
         "LOCATION": os.environ.get(
             "REDIS_TEST_CACHE_URL",
-            "redis://127.0.0.1:6379/14",
+            "redis://127.0.0.1:6379/0",
         ),
         "KEY_PREFIX": "django-learning:test:cache",
     },
@@ -28,7 +29,7 @@ CACHES = {
         **CACHES["sessions"],
         "LOCATION": os.environ.get(
             "REDIS_TEST_SESSION_URL",
-            "redis://127.0.0.1:6379/15",
+            "redis://127.0.0.1:6379/0",
         ),
         "KEY_PREFIX": "django-learning:test:sessions",
     },

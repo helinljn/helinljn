@@ -57,7 +57,7 @@ BaseHandler.make_view_atomic（仅 ATOMIC_REQUESTS 开启时）
   │    ├─ 读：filter/annotate/select_related/prefetch_related/Paginator/explain
   │    └─ 写：save/delete/update → autocommit 或 Atomic/savepoint → 数据库约束/锁
   ├─ 业务输出：HttpResponse / redirect / render / messages.success
-  └─ 异常：DoesNotExist → 404；PermissionDenied → 403；其他异常按 handler 处理
+  └─ 异常：Http404 → 404；PermissionDenied → 403；模型 DoesNotExist 只有经 get_object_or_404() 才转成 404，裸 .get() 未捕获时是 500
   ▼
 模板分支：Loader → Template → Context + context processors → Node 渲染
   │    tasks.base.html 负责消息，具体模板负责 form/list/detail

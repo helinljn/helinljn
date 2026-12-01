@@ -140,7 +140,7 @@ Token 只标记语法片段，不知道 `task.project` 如何查询数据库，�
 `render_value_in_context(value, context)` 做本地化和字符串转换；当 `context.autoescape=True`，调用 `conditional_escape(value)`。普通 `<b>` 会输出为 `&lt;b&gt;`，`SafeString/SafeData` 则保留安全标记。
 
 - `NodeList.render()` 把节点已经处理好的片段拼成 `SafeString`，不等于把所有用户输入标安全。
-- `|safe` 是显式信任该值；`|escape` 强制转义；`{% autoescape off %}` 改变局部 Context 状态。
+- `|safe` 是显式信任该值；`|escape` 是**条件转义**（`conditional_escape`），已标记 `SafeData` 的值不会再被转义，真正强制转义要用 `|force_escape`；`{% autoescape off %}` 改变局部 Context 状态。
 - 过滤器的 `is_safe` 只在输入为 SafeData 等条件下传播安全标记，不是任意 HTML 的净化器。
 - 自动转义针对 HTML 输出上下文，不自动保证 JavaScript、URL、CSS 或 SQL 安全。
 

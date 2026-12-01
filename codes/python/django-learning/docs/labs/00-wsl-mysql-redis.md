@@ -70,6 +70,16 @@ python -c "import socket; s=socket.create_connection(('127.0.0.1', 3306), 2); pr
 python -c "import socket; s=socket.create_connection(('127.0.0.1', 6379), 2); print('redis open'); s.close()"
 ```
 
+**端口通、但 Python 连 MySQL 报 `(1045, <NULL>)` 而 `mysql` 命令行能连上**：服务端认证插件是 `caching_sha2_password`（MySQL 8 默认），而 Windows 上 pip 安装的 mysqlclient 常链接 MariaDB Connector/C——用 `MySQLdb._mysql.get_client_info()` 查看，返回 `3.x` 就是这个组合，握手阶段会失败且报错信息为空。两种处理：
+
+```sql
+-- 教学环境权宜；MySQL 8.4+ 默认禁用该插件
+ALTER USER 'django_lab'@'127.0.0.1' IDENTIFIED WITH mysql_native_password BY '<你的密码>';
+FLUSH PRIVILEGES;
+```
+
+或改用纯 Python 驱动：`pip install pymysql cryptography`，并在入口 `pymysql.install_as_MySQLdb()`。先记录 `get_client_info()` 再判断，不要误当成密码错误。
+
 预期两项都成功后再进行对应章节实验。**端口关闭时应停止动态实验**，不要把连接失败写成“代码有问题”。
 
 Redis 可用：
@@ -128,30 +138,32 @@ SELECT VERSION(), @@sql_mode, @@default_storage_engine,
 
 | 用途 | Redis DB | Key 前缀 |
 | --- | ---: | --- |
-| 普通缓存 | 1 | `django-learning:cache` |
-| 缓存 Session | 2 | `django-learning:sessions` |
-| 测试缓存 | 14 | `django-learning:test:cache` |
-| 测试 Session | 15 | `django-learning:test:sessions` |
+| 普通缓存 | 0 | `django-learning:cache` |
+| 缓存 Session | 0 | `django-learning:sessions` |
+| 测试缓存 | 0 | `django-learning:test:cache` |
+| 测试 Session | 0 | `django-learning:test:sessions` |
+
+**为什么不用编号 DB**：Redis Cluster 只有 DB 0；很多托管服务与部分发行版默认 `databases 1`，此时 `SELECT 1` 直接报 `DB index is out of range`。编号隔离只在"你能改 `redis.conf` 且确认 `databases >= 16`"时可用，本实验统一改用 DB 0 + key 前缀。
 
 查看而不清理：
 
 ```bash
-redis-cli -n 1 DBSIZE
-redis-cli -n 2 DBSIZE
-redis-cli -n 14 DBSIZE
-redis-cli -n 15 DBSIZE
-redis-cli -n 1 --scan --pattern 'django-learning:*'
+redis-cli CONFIG GET databases
+redis-cli DBSIZE
+redis-cli --scan --pattern 'django-learning:*'
+redis-cli --scan --pattern 'django-learning:test:*'
 ```
 
-**只允许清理专用实验/测试 DB：**
+**只允许按前缀精确清理：**
 
 ```bash
-# 确认 14/15 中只有本课程测试数据后才执行
-redis-cli -n 14 FLUSHDB
-redis-cli -n 15 FLUSHDB
+# 先看清楚会删掉什么
+redis-cli --scan --pattern 'django-learning:test:*'
+# 确认都是本课程测试数据后再删
+redis-cli --scan --pattern 'django-learning:test:*' | xargs -r redis-cli DEL
 ```
 
-不要执行裸 `redis-cli FLUSHALL`，不要把测试指向 DB 0，也不要在共享 Redis 上使用 `cache.clear()` 作为清理手段。`django-redis` 的 `clear()` 会清空它所在的 DB，影响范围由 DB 编号决定。
+不要执行 `redis-cli FLUSHALL` 或 `FLUSHDB`，也不要在共享 Redis 上使用 `cache.clear()` 作为清理手段——`django-redis` 的 `clear()` 清的是**整个 DB**，在单 DB 实例上等于清掉所有业务缓存。
 
 ## 6. 环境变量
 
@@ -165,8 +177,8 @@ $env:MYSQL_PASSWORD = 'your-local-password'
 $env:MYSQL_HOST = '127.0.0.1'
 $env:MYSQL_PORT = '3306'
 
-$env:REDIS_CACHE_URL = 'redis://127.0.0.1:6379/1'
-$env:REDIS_SESSION_URL = 'redis://127.0.0.1:6379/2'
+$env:REDIS_CACHE_URL = 'redis://127.0.0.1:6379/0'
+$env:REDIS_SESSION_URL = 'redis://127.0.0.1:6379/0'
 ```
 
 Bash/WSL 中对应使用 `export NAME=value`。密码、Redis URL 中的认证信息都不应出现在截图、日志或提交中。
@@ -175,8 +187,8 @@ Bash/WSL 中对应使用 `export NAME=value`。密码、Redis URL 中的认证�
 
 1. 默认 `python manage.py test` 继续使用 SQLite，不依赖外部服务。
 2. MySQL 实验使用 `--settings=config.settings_mysql`，测试库由 `TEST["NAME"]` 隔离。
-3. Redis 普通实验使用 `--settings=config.settings_redis`，只使用 DB 1/2。
-4. Redis 测试使用 `--settings=config.settings_redis_test`，只使用 DB 14/15。
+3. Redis 普通实验使用 `--settings=config.settings_redis`，DB 0 + `django-learning:*` 前缀。
+4. Redis 测试使用 `--settings=config.settings_redis_test`，DB 0 + `django-learning:test:*` 前缀。
 5. 不把 SQLite 的 `db.sqlite3` 复制为 MySQL 数据库；使用迁移建立 schema。
 6. 不在开发库执行 MySQL 测试或 Redis 清库实验。
 

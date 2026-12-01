@@ -238,7 +238,7 @@ SHOW TABLE STATUS WHERE Name IN ('tasks_task', 'tasks_project');
 - `BooleanField` 通常不是独立布尔存储类型；
 - `BigAutoField` 使用 `AUTO_INCREMENT`；
 - 字符串列受字符集/排序规则影响；
-- `LIKE` 的大小写敏感性由 collation 决定，不能直接沿用 SQLite 的行为；
+- Django 为 `contains/startswith/endswith` 生成 `LIKE BINARY`（`mysql/base.py:163-174`），**恒大小写敏感**；`icontains/iexact/istartswith/iendswith` 才用普通 `LIKE`、受 collation 影响，不能直接沿用 SQLite 的行为；
 - `TEXT` 字段和索引长度、前缀索引有额外规则。
 
 用真实 SQL 观察：
@@ -387,23 +387,32 @@ with transaction.atomic():
 
 ## 11. 本机验证状态
 
-### 已确认
+### 已确认（源码与静态）
 
 - Django 5.2.19、mysqlclient 2.3.2；
 - MySQL backend 源码中的最低版本检查、错误码映射、server data 查询、features 和 `EXPLAIN` 入口；
 - 项目现有迁移和模型结构；
-- `config.settings_mysql` 的 `check` 通过（只导入配置和 backend，不建立 MySQL 连接）；
-- 当前 Windows 到 3306 的连接超时，因为 WSL 服务尚未启动。
+- `config.settings_mysql` 的 `check --database default` 通过（真实连接，未触发 `mysql.W002` 严格模式警告）。
+
+### 已补测（2026-12-01；MySQL 8.0.45 / Ubuntu 24.04）
+
+- [x] Windows → 3306 连接成功。`@@transaction_isolation` 为 **READ-COMMITTED**：MySQL 服务器默认 REPEATABLE-READ，是 Django 在 `django/db/backends/mysql/base.py:238` 把会话改掉的，观察锁行为前必须先确认这一点；
+- [x] `migrate` 建出 12 张表；`migrate --plan` 与 `sqlmigrate` 的只读采集正常；
+- [x] 四个迁移的实际 DDL：`bigint AUTO_INCREMENT`、`varchar(200)`、`bool → tinyint(1)`、FK 约束名带哈希后缀、`ENGINE=InnoDB`、`COLLATE=utf8mb4_unicode_ci`；
+- [x] 14 项测试在 MySQL 测试库通过：`Ran 14 tests in 6.039s ... OK`；
+- [x] 两个连接的 `select_for_update`：一方持锁时，另一方 `NOWAIT` 抛 `OperationalError (3572, ...)`，`SKIP LOCKED` 返回空集；ORM 的 `select_for_update(nowait=True)` 同样抛 3572，释放后正常返回 1 行；
+- [x] `EXPLAIN` 返回 **TREE 格式**：`-> Filter: (tasks_task.is_done = 0)` / `-> Index scan on tasks_task using PRIMARY (reverse)`；
+- [x] 环境值：`utf8mb4` / `utf8mb4_unicode_ci` / `time_zone=+08:00` / `lower_case_table_names=0` / `default_storage_engine=InnoDB` / 严格模式开启；
+- [x] 测试库用 `--keepdb` 检查字符集后已 DROP；开发库 12 张表、0 条业务数据，无残留。
+
+### 环境坑（本机实测）
+
+Windows 上 pip 安装的 mysqlclient 链接的是 MariaDB Connector/C（`MySQLdb._mysql.get_client_info()` 返回 `3.x`），连接使用 `caching_sha2_password` 的 MySQL 8 会在握手阶段失败，报 `(1045, <NULL>)`。此时**密码是对的**，先把账号改成 `mysql_native_password` 或换纯 Python 驱动，不要当成密码错误。详见实验文档的排错段。
 
 ### 待验证
 
-- [ ] 启动 WSL MySQL 后从 Windows 连接；
-- [ ] `config.settings_mysql` 的 `migrate`、`migrate --plan`；
-- [ ] 四个迁移在专用 MySQL 库的实际 DDL；
-- [ ] 14 项测试在 MySQL 测试库通过；
-- [ ] 两个连接的 `select_for_update` 行为；
-- [ ] `EXPLAIN`、字符集/排序规则和时区表行为；
-- [ ] 测试库清理与连接关闭。
+- [ ] MySQL 8 的原子 DDL 例外语句（`ALTER TABLE ... ADD COLUMN` 等）对迁移回滚边界的实际影响；
+- [ ] 生产规模下的连接池与 `CONN_MAX_AGE` 组合。
 
 ## 12. 自测与独立任务
 

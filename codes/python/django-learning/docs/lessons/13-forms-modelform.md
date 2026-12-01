@@ -101,7 +101,7 @@ task_create()
 
 ### _clean_fields 与 clean_<field>
 
-`Field._clean_bound_field(bf)` 取 `bf.data`（禁用字段取初值），进入 `Field.clean()`：`to_python()` → `validate()` → `run_validators()`。输出已是 Python 类型，例如布尔值和 `Project` 对象，而非原始字符串。
+`Field._clean_bound_field(bf)` 取 `bf.data`（禁用字段取初值），进入 `Field.clean()`：`to_python()` → `validate()` → `run_validators()`。普通 `Field` 如此；`FileField` 覆写了 `_clean_bound_field()`，把 `bf.initial` 一并传给 `clean(data, initial)`（`forms/fields.py:707-709`）。输出已是 Python 类型，例如布尔值和 `Project` 对象，而非原始字符串。
 
 同字段的 `Field.clean()` 成功后才尝试 `clean_<name>`：钩子读取 `self.cleaned_data[name]`，其**返回值重新写回**该键。`TaskForm.clean_title()` 中 `<3` 时抛出 `ValidationError`，否则返回标题。若 `Field.clean()` 已失败，异常跳到 `add_error()`，该字段的自定义钩子不会执行；`add_error()` 还会移除相应 `cleaned_data` 项，但循环继续处理其它字段。若手动调用钩子，或在复杂子类流程中重排清洗，仍应使用 `.get()` 处理缺失；当前项目的直接索引只覆盖正常框架调用路径，独立任务可观察这个边界。
 
@@ -117,8 +117,8 @@ task_create()
 
 1. `_get_validation_exclusions()`：排除不在表单、已被 Meta 排除或已有表单错误的模型字段，避免重复报错。`owner` 因而在创建表单模型校验时不被强制要求，之后由视图补齐。
 2. `construct_instance()`：仅把允许且存在于 `cleaned_data` 的字段用模型字段的 `save_form_data()` 写入 `self.instance`，**不执行 SQL**。
-3. `instance.full_clean(exclude=exclude, validate_unique=False)`：模型字段与模型级清洗。
-4. 默认 `_validate_unique=True` 时再 `validate_unique()`。
+3. `instance.full_clean(exclude=exclude, validate_unique=False)`：内部依次执行 `clean_fields → clean → validate_constraints`；唯一性校验被显式跳过，但**约束校验仍会执行**。
+4. `_validate_unique` 初始为 **False**，`BaseModelForm.clean()` 把它置为 True 后才会执行 `validate_unique()`；子类覆盖 `clean()` 必须调用 `super().clean()`，否则唯一性校验会被静默跳过。
 
 即使 `is_valid()` 返回 `False`，`instance` 也可能已被部分清洗值修改。因此不要在校验失败后保存该实例，也不要把“传入 instance 尚未 save”理解为“原对象完全未变”。字段清洗失败时 `_clean_fields()` 不中断其它字段；但模型校验遇到错误转为表单错误，而不是直接把异常抛给视图。
 

@@ -227,7 +227,7 @@ CREATE INDEX ... ON tasks_task(project_id);
 
 `create_model()` 通过 `table_sql()` 生成 CREATE TABLE，并收集索引、M2M through 表等；`add_field()` 生成 ADD COLUMN 或 M2M 建表，处理 FK、默认值、索引；SQLite 某些 alter/remove 会走 `_remake_table()`，并不是所有数据库都相同。
 
-迁移的 `atomic=True` 只有在后端支持 transactional DDL 时才形成对应保护。DDL 事务、长时间锁、数据回填仍需按目标数据库评估，不能用 SQLite 结果推断生产 PostgreSQL/MySQL 的锁行为。
+迁移的 `atomic=True` 只在后端支持 transactional DDL 时才形成**整段迁移**事务；不支持时（例如 MySQL，`can_rollback_ddl = False`）`Migration.apply()` 仍会为每个 `atomic_operation` 包一层 `atomic()` 兜底，但 DDL 可能隐式提交，不能把整段迁移当可回滚。
 
 ## 10. MigrationExecutor：计划与调度
 
@@ -236,7 +236,7 @@ CREATE INDEX ... ON tasks_task(project_id);
 `migration_plan(targets)` 输出 `(Migration实例, backwards)`：
 
 - 目标未应用：沿 `graph.forwards_plan(target)` 加入尚未应用的依赖，backwards=False；
-- 目标已应用：只回滚该 app 中目标之后的迁移，尽量不牵连其他 app 不必回滚的依赖，backwards=True；
+- 目标已应用：以本 app 中目标的直接子迁移为起点（`n[0] == target[0]`），再沿 `backwards_plan()` 回滚这些起点及其全部依赖者；跨 app 的依赖迁移也会进入计划，`(app_label, None)` 同理；
 - 直接 Executor target `(app_label, None)`：表示回滚该 app 所有已应用迁移；
 - 命令行未指定具体迁移时，migrate 命令自行以 graph leaf nodes 为前进目标，不要把命令行为与手写 `(app,None)` 混淆。
 

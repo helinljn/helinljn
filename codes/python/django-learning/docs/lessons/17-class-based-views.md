@@ -102,7 +102,7 @@ TaskUpdateView
 - `ModelFormMixin.form_valid()` 先 `self.object=form.save()`，再进入 FormMixin 的 redirect；
 - `get_context_data()` 沿链逐层补 form/object/view/extra_context。
 
-把 `LoginRequiredMixin` 放到 `UpdateView` 后面可能使检查不再包在预期 dispatch 外层；覆盖方法不调 `super()` 则可能跳过对象、instance 或消息链。MRO 是调用拓扑，不是装饰性的类名列表。
+`LoginRequiredMixin` 必须放在最左侧。放到 `UpdateView` 右边时，MRO 先解析到 `View.dispatch`，而 `View.dispatch()` 不调用 `super()`，`LoginRequiredMixin.dispatch()` 完全不会执行——不是“检查不在外层”，而是登录检查根本没有发生；覆盖方法不调 `super()` 同样会跳过对象、instance 或消息链。MRO 是调用拓扑，不是装饰性的类名列表。
 
 ## 3. ContextMixin 与 TemplateResponseMixin
 

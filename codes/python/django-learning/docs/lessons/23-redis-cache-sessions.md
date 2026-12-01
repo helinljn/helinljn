@@ -102,7 +102,7 @@ CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": os.environ.get(
-            "REDIS_CACHE_URL", "redis://127.0.0.1:6379/1"
+            "REDIS_CACHE_URL", "redis://127.0.0.1:6379/0"
         ),
         "KEY_PREFIX": "django-learning:cache",
         "TIMEOUT": 300,
@@ -116,7 +116,7 @@ CACHES = {
     "sessions": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": os.environ.get(
-            "REDIS_SESSION_URL", "redis://127.0.0.1:6379/2"
+            "REDIS_SESSION_URL", "redis://127.0.0.1:6379/0"
         ),
         "KEY_PREFIX": "django-learning:sessions",
         "TIMEOUT": 60 * 60 * 24 * 14,
@@ -137,18 +137,18 @@ SESSION_CACHE_ALIAS = "sessions"
 
 - **默认 `IGNORE_EXCEPTIONS=False`**：实验时让 Redis 故障暴露出来，不静默返回“缓存未命中”；
 - **短 socket 超时**：本机实验快速失败，避免请求长时间挂起；
-- **cache/session 分 DB**：清理边界清楚；
+- **cache/session 分前缀（同一 DB 0）**：清理边界靠前缀而不是 DB 编号，Redis Cluster 与托管实例同样可用；
 - **密码不写死**：生产由环境/密钥管理提供；
 - **不把 Redis 作为默认 settings**：默认 14 项测试不依赖外部服务。
 
-`config/settings_redis_test.py` 把测试缓存和 Session 改到 DB 14/15，并加测试前缀。运行测试时只允许清理这两个 DB：
+`config/settings_redis_test.py` 把测试缓存和 Session 换成 `django-learning:test:` 前缀（仍在 DB 0）。清理只按前缀精确删除，不要 `FLUSHDB`：
 
 ```bash
-redis-cli -n 14 FLUSHDB
-redis-cli -n 15 FLUSHDB
+redis-cli --scan --pattern 'django-learning:test:*'
+redis-cli --scan --pattern 'django-learning:test:*' | xargs -r redis-cli DEL
 ```
 
-执行前先用 `DBSIZE`/`SCAN` 确认它们是专用测试库，永远不要 `FLUSHALL`。
+执行前先看一眼 `--scan` 列出的 key，确认都是本课程测试数据；永远不要 `FLUSHALL`，也不要在共享实例上 `FLUSHDB`。
 
 ## 4. Django cache API 的源码边界
 
@@ -315,7 +315,7 @@ Django 的 `cache_page` 装饰器和 `CacheMiddleware` 缓存**整个响应**，
 登录后
   → SessionStore.save()
   → cache.add（must_create）或 cache.set
-  → Redis DB 2
+  → Redis KEY_PREFIX django-learning:sessions（DB 0）
   → SessionMiddleware.process_response 写 Set-Cookie
 ```
 
@@ -341,13 +341,11 @@ Django 的 `cache_page` 装饰器和 `CacheMiddleware` 缓存**整个响应**，
 python manage.py test tasks accounts --settings=config.settings_redis_test --verbosity 2
 ```
 
-现有测试会使用测试库登录、写 Session，因此会覆盖 Redis Session 路径。测试后只清理专用 DB：
+现有测试会使用测试库登录、写 Session，因此会覆盖 Redis Session 路径。测试后只按前缀清理：
 
 ```bash
-redis-cli -n 14 DBSIZE
-redis-cli -n 15 DBSIZE
-# 确认 15 是本课程测试 Session DB 后：
-redis-cli -n 15 FLUSHDB
+redis-cli --scan --pattern 'django-learning:test:*' | xargs -r redis-cli DEL
+redis-cli --scan --pattern 'django-learning:test:*'   # 复查应为空
 ```
 
 若要手工观察，使用测试 Client 而不是开发库：
@@ -366,7 +364,7 @@ client = Client()
 | --- | --- | --- |
 | 数据库 Session | 持久、可查询、默认可靠 | 每个请求可能查询数据库 |
 | cache-only Session | 快、适合短会话 | Redis 清空/淘汰即登出；不持久 |
-| cached-db Session | 读缓存，写数据库 | 多一层配置，仍要处理缓存一致性 |
+| cached-db Session | 双写：读缓存未命中回落数据库，写先落库再回写缓存 |
 | signed-cookie Session | 不依赖服务端存储 | 大小限制、密钥/轮换、不能轻易撤销 |
 
 如果登录态必须跨 Redis 重启保持，cache-only 不是合适选择。不要因为“Redis 很快”就牺牲会话持久性。
@@ -401,9 +399,9 @@ client = Client()
 
 `config/settings_redis_test.py`：
 
-- 缓存使用 DB 14；
-- Session 使用 DB 15；
-- key 加 `django-learning:test:` 前缀；
+- 缓存与 Session 都在 DB 0，靠前缀区分：`django-learning:test:cache` / `django-learning:test:sessions`；
+- key 前缀是唯一隔离边界，因此清理必须按前缀；
+- 不依赖 `databases >= 16`（Redis Cluster 只有 DB 0）；
 - 不改变默认 settings。
 
 运行：
@@ -416,15 +414,20 @@ python manage.py test tasks accounts --settings=config.settings_redis_test
 测试完成后：
 
 ```bash
-redis-cli -n 14 --scan --pattern 'django-learning:test:*'
-redis-cli -n 15 --scan --pattern 'django-learning:test:*'
+redis-cli --scan --pattern 'django-learning:test:*'
 ```
 
-确认无其他业务数据后，才可对 14/15 执行 `FLUSHDB`。如果测试并行执行，多个 worker 可能共享同一 Redis DB，必须加唯一前缀或串行运行；`--parallel` 与缓存清理的组合要单独验证。
+确认列出的都是本课程测试数据后再删除：
+
+```bash
+redis-cli --scan --pattern 'django-learning:test:*' | xargs -r redis-cli DEL
+```
+
+如果测试并行执行，多个 worker 共享同一个 DB 0，必须靠前缀串行或唯一化清理；`--parallel` 与缓存清理的组合要单独验证。
 
 ### 8.2 不清空开发缓存
 
-开发缓存 DB 1 和 Session DB 2 不应使用 `FLUSHDB` 清理。精确删除实验 key，或为实验使用独立的 Redis 实例/DB。Session 清了会让用户登出；缓存清了通常只是性能下降，但两者不能混着处理。
+开发缓存（`django-learning:cache`）和 Session（`django-learning:sessions`）都不应使用 `FLUSHDB` 清理。按前缀精确删除实验 key，或为实验使用独立 Redis 实例。Session 清了会让用户登出；缓存清了通常只是性能下降，但两者不能混着处理。
 
 ## 9. 失败模式速查
 
@@ -484,18 +487,22 @@ from .settings_redis import (  # 只取 cache/session 相关配置
 - Python 3.12.16、Django 5.2.19、django-redis 7.0.0、redis 8.2.0；
 - `RedisCache`/`DefaultClient` 和 Django `BaseCache`、cache session backend 的真实源码路径；
 - 当前安装没有 `django_redis.session` 模块；
-- 默认项目仍是 SQLite + 数据库 Session；
-- 当前 Windows 到 6379 连接超时，因为 WSL Redis 尚未启动。
+- 默认项目仍是 SQLite + 数据库 Session。
+
+### 已补测（2026-12-01；WSL Redis 7.0.15 / redis-py 8.2.0 / django-redis 7.0.0）
+
+- [x] Windows → 6379 连通，`PING` 返回 `PONG`；
+- [x] cache `set/get/add/get_or_set/TTL/incr/get_many/set_many`：`add` 对已存在 key 返回 False、新 key 返回 True，`ttl=30`，`incr` 递增正确；
+- [x] 1 秒 TTL 到期后 `get()` 返回 `None`；
+- [x] Session：`create()` 得到 32 位 key，下一请求用 `session_key` 恢复出 `uid`，`delete()` 后为 `None`；
+- [x] `IGNORE_EXCEPTIONS=True` 时连接失败返回 `None`；`False` 时抛 `TimeoutError`；
+- [x] 前缀隔离下按 `SCAN MATCH` 精确清理，DB 0 恢复原始 key 数；
+- [x] 在 `settings_redis_test` 下运行 14 项测试：`Ran 14 tests in 5.922s ... OK`。测试会写入 6 个 `django-learning:test:sessions:*` 键，跑完必须按前缀清理（本机已实测 9 → 15 → 9）。
 
 ### 待验证
 
-- [ ] 启动 WSL Redis，Windows 得到 `PONG`；
-- [ ] `settings_redis` 下 cache set/get/add/get_or_set/TTL；
-- [ ] 缓存失效和 `on_commit` 的时序；
-- [ ] 在 `settings_redis_test` 下运行 14 项测试；
-- [ ] Session 登录、下一请求恢复、退出清理；
-- [ ] Redis 停机/超时/`IGNORE_EXCEPTIONS` 的差异；
-- [ ] DB 14/15 的精确清理。
+- [ ] `on_commit` 与缓存失效的时序；
+- [ ] `--parallel` 与缓存清理的组合。
 
 ## 12. 自测与独立任务
 
@@ -504,10 +511,10 @@ from .settings_redis import (  # 只取 cache/session 相关配置
 3. `get_or_set()` 为什么不是锁？
 4. 为什么 `transaction.on_commit()` 仍不能保证强一致？
 5. cache-only Session 在 Redis 清空/淘汰时会发生什么？
-6. 为什么测试必须用 DB 14/15，且不能清理 DB 0？
+6. 为什么本课程用前缀而不是 DB 编号做隔离？共享实例上为什么不能 `FLUSHDB`？
 7. `IGNORE_EXCEPTIONS=True` 在缓存和 Session 上分别有什么风险？
 
-独立任务：在隔离测试库/Redis DB 中实现一个项目任务数缓存，记录命中与未命中；修改任务后在 `on_commit` 删除缓存，构造并发读窗口并说明仍可能读到旧值的条件。不要在开发 Redis DB 上执行 `FLUSHDB`。
+独立任务：在测试前缀（`django-learning:test:*`）下实现一个项目任务数缓存，记录命中与未命中；修改任务后在 `on_commit` 删除缓存，构造并发读窗口并说明仍可能读到旧值的条件。不要用 `FLUSHDB` 清理共享实例。
 
 ## 下一讲
 

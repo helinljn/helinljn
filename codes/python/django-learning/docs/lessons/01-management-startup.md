@@ -630,13 +630,13 @@ self.loading
 list(self.app_configs)
 ```
 
-状态变化应是：
+状态变化应是。注意 `loading` 只在 `__init__`（`:50`）与 `set_installed_apps()`（`:360`）复位，`populate()` 成功后**不复位**，所以整段观察里它一直是 `True`：
 
 ```text
-进入锁内初始化：False / False / False
-阶段一之后：    True  / False / False
-阶段二之后：    True  / True  / False
-阶段三之后：    True  / True  / True
+进入锁内初始化：False / False / False / loading=True
+阶段一之后：    True  / False / False / loading=True
+阶段二之后：    True  / True  / False / loading=True
+阶段三之后：    True  / True  / True  / loading=True
 ```
 
 对 `tasks` 执行到 `AppConfig.create()` 时，观察：
@@ -676,7 +676,7 @@ type(module.Command()).__mro__
 BaseCommand.run_from_argv()
 runserver.Command.execute()             # 核心 runserver 的覆写
 BaseCommand.execute()
-staticfiles.runserver.Command.handle()  # 未覆写时实际定位到父类实现
+runserver.Command.handle()              # 实现在 core/management/commands/runserver.py:79
 ```
 
 最后一项应根据实际 MRO 显示：staticfiles Command 没有覆写 `handle()`，所以命中核心 `runserver.Command.handle()`。调试器源码文件路径比方法名更能确认实际实现。

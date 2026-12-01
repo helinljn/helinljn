@@ -45,7 +45,7 @@ StaticFilesHandler                            开发期静态 URL 的可选前�
 manage.py:main()
   → execute_from_command_line()
   → ManagementUtility.execute()
-  → staticfiles.runserver.Command.run_from_argv()
+  → BaseCommand.run_from_argv()（经 MRO；实际对象是 staticfiles.Command 实例）
   → core.runserver.Command.execute()
   → BaseCommand.execute()
       → self.check(...)                      第一次公共系统检查

@@ -44,7 +44,8 @@ class Task(models.Model) 触发 ModelBase.__new__("Task", bases, attrs)
     → type.__new__() 先创建类
     → Options(meta, app_label) 经 add_to_class("_meta", ...) 绑定
     → 字段和管理器逐个 add_to_class()
-    → 处理抽象父类、具体父类、代理关系
+    → 处理代理（setup_proxy）→ 收集 parent_link
+    → 复制抽象父类字段、为具体父类建 parent link → 深拷贝 indexes
     → _prepare()：补主键/默认 objects、准备 _meta、发 class_prepared
     → apps.register_model("tasks", Task)
     → 执行等待 Task 的 pending relation operations
@@ -151,7 +152,7 @@ Field.contribute_to_class(Task, "title")
 
 ## 5. Manager 如何挂载
 
-`ModelBase._prepare()` 先调用 `Options._prepare()`：没有主键时，根据应用配置或 `DEFAULT_AUTO_FIELD` 创建 `BigAutoField`，通过 `add_to_class("id", auto)` 再走完整字段协议。
+`ModelBase._prepare()` 先调用 `Options._prepare()`：`Options._prepare()` 在无主键时分两支——有具体父类时取首个 parent link，标记 `primary_key=True` 并 `setup_pk()`；无父类时才按应用配置或 `DEFAULT_AUTO_FIELD` 创建 `BigAutoField`，通过 `add_to_class("id", auto)` 再走完整字段协议。代理模型的 pk 在 `setup_proxy()` 里直接复用目标模型。
 
 若 `_meta.managers` 为空：模型没有名为 `objects` 的字段时，才创建自动 `Manager()`；若存在该名字的字段，源码抛 `ValueError`，要求显式指定自定义 Manager，以免默认管理器与字段命名冲突。自动 Manager 的安装执行：
 

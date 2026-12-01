@@ -157,7 +157,7 @@ ASGIHandler.__call__(scope, receive, send)
 
 - **`listen_for_disconnect` 是一次性哨兵**（asgi.py:237–243）：`read_body()` 收完 body 后，客户端下一条合法消息只能是 `http.disconnect`；若收到别的（如又一个 `http.request`），源码直接 `assert False`。这不是循环监听，而是“一个任务盯着断连，另一个任务生成响应，谁先完成谁说了算”。
 - **`FIRST_COMPLETED` 之后会取消另一个任务**（asgi.py:209–226），并吞掉预期的 `CancelledError`。注释说这是为了让视图有机会处理取消。
-- **响应关闭与 `request_finished` 的关系**：正常路径里 `response.close()` 会执行 `response._resource_closers`（其中注册了 `request.close`，见第 04 讲），进而触发 `request_finished`；如果客户端断开导致响应任务被取消，`close()` 没机会跑，handler 就用 `await signals.request_finished.asend(...)` 补发（asgi.py:228–233）。
+- **响应关闭与 `request_finished` 的关系**：正常路径里 `response.close()` 先执行 `response._resource_closers`（其中注册了 `request.close`，见第 04 讲），随后由 `HttpResponseBase.close()` 自己发出 `request_finished`（`http/response.py:342`）；`HttpRequest.close()` 只关闭 `_files`，不发信号。如果客户端断开导致响应任务被取消，`close()` 没机会跑，handler 就用 `await signals.request_finished.asend(...)` 补发（asgi.py:228–233）。
 - **`get_response_async` 是独立的异步路径**（base.py:152–172），docstring 解释原因：把所有东西（包括 WSGI）都塞进单条 async 路径会因上下文切换而变慢。同步链走 `get_response`，异步链走 `get_response_async`，两者都执行 `set_urlconf(ROOT_URLCONF)`、都把 `request.close` 放进 `_resource_closers`。
 - **`send_response` 的 header 编码**（asgi.py:310–320）刻意保留大小写：name 用 ascii、value 用 latin-1 编码；cookie 单独以 `b"Set-Cookie"` 追加。
 - **`chunk_size = 2**16 = 65536`**（asgi.py:148）；`FileResponse` 在 `run_get_response()` 里会把 `block_size` 设成这个值。
@@ -263,7 +263,7 @@ async def aget(self, *args, **kwargs):
 - **Django 5.2.19 没有 `transaction.aatomic`，`Atomic` 也没有 `__aenter__`**。要在异步代码里做事务，把整段同步事务函数用 `sync_to_async` 包起来。
 - 关系型驱动（sqlite3/psycopg/mysqlclient/cx_Oracle）都是同步的；连接生命周期方法标了 `@async_unsafe`。
 
-**结论**：`aget/acount` 的价值是让异步视图不阻塞事件循环、避免 `SynchronousOnlyOperation`，不是让数据库查询变成非阻塞 I/O，也不提供查询级并发。多个并发请求调用 `acount()` 会在 thread-sensitive 执行器上排队，而不是同时发起多条非阻塞查询。
+**结论**：`aget/acount` 的价值是让异步视图不阻塞事件循环、避免 `SynchronousOnlyOperation`，不是让数据库查询变成非阻塞 I/O，也不提供查询级并发。同一请求内的多次 `acount()` 串行在同一个单线程执行器上；不同请求各自持有独立的 `ThreadSensitiveContext` 执行器（`asgi.py:165`），所以**请求之间可以并行**，只有脱离请求上下文时才共用进程级 `single_thread_executor`。
 
 ## 10. 可复现实验（进程内，无服务器）
 
