@@ -1,12 +1,79 @@
-1. 安装nodejs
-    https://nodejs.cn/download
-    node-v24.15.0-win-x64.zip
+# 安装nodejs
+    https://registry.npmmirror.com/binary.html?path=node/v24.15.0/
 
-    配置环境变量：
+    Windows:
+        下载：node-v24.15.0-win-x64.zip
+        解压：C:\ProgramData\node-v24.15.0-win-x64
+
+        用户变量Path中添加：
         C:\ProgramData\node-v24.15.0-win-x64
 
-    # 查看更新包
+# 验证nodejs和npm
+node -v
+npm -v
+
+# npm源
+    查看当前源：
+    npm config get registry
+
+    更换淘宝源：
+    npm config set registry https://registry.npmmirror.com
+
+    恢复官方源：
+    npm config set registry https://registry.npmjs.org/
+
+    清理缓存：
+    npm cache clean --force
+
+# 查看和更新全局包
+    查看全局包：
+    npm ls -g --depth=0
+
+    查看可更新包：
     npm outdated -g
 
-    # 更新包
-    npm i -g @deepseek-ai/dsh
+    更新常用包：
+    npm i -g xxx
+
+    卸载全局包：
+    npm uninstall -g xxx
+
+# 配置codex
+    npm i -g @openai/codex@latest
+
+    C:\Users\helin\.codex\auth.json
+        {
+            "auth_mode": "apikey",
+            "OPENAI_API_KEY": "xxx"
+        }
+
+    C:\Users\helin\.codex\config.toml
+        model_provider = "custom"
+        model = "gpt-6.2-sol"
+        model_reasoning_effort = "xhigh"
+        model_context_window = 1000000
+        model_auto_compact_token_limit = 900000
+        cli_auth_credentials_store = "file"
+
+        [model_providers.custom]
+        name = "custom"
+        wire_api = "responses"
+        requires_openai_auth = true
+        base_url = "https://api.site/v1"
+
+        [windows]
+        sandbox = "unelevated"
+
+# 常见问题
+    如果node、npm、tsc提示不是内部或外部命令：
+        检查Path环境变量是否配置正确，然后重新打开终端
+
+    如果npm install很慢：
+        检查npm config get registry，并切换到https://registry.npmmirror.com
+
+    如果需要关闭npm代理：
+        npm config delete proxy
+        npm config delete https-proxy
+
+    如果全局安装包没有权限：
+        Windows使用管理员终端；Linux推荐使用nvm管理nodejs，避免sudo npm i -g
