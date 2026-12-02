@@ -5,10 +5,12 @@ channels:
 dependencies:
   - python=3.12
   - django=5.2
+  - whitenoise=6.12.0
   - django-redis=7.0.0
-  - mysqlclient=2.3.2
-  - python-decouple
-  - requests
+  - redis-py=7.0.1
+  - python-decouple=3.8
+  - requests=2.34.2
   - pip
   - pip:
     - django-simpleui==2026.1.13
+    - PyMySQL[rsa]==1.2.4
