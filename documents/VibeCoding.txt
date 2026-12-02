@@ -50,7 +50,7 @@ npm -v
     C:\Users\helin\.codex\config.toml
         model_provider = "custom"
         model = "gpt-6.2-sol"
-        model_reasoning_effort = "xhigh"
+        model_reasoning_effort = "max"
         model_context_window = 1000000
         model_auto_compact_token_limit = 900000
         cli_auth_credentials_store = "file"
