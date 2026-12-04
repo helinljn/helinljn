@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Redis manager: start / stop / status. Uses redis.conf next to this script.
+# Redis manager: start / stop / status / check. Uses redis.conf next to this script.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG="$SCRIPT_DIR/redis.conf"
+INSTALLED_CONFIG=/etc/redis/gmtool-redis.conf
 PID_FILE=/run/redis/redis-server.pid
 HOST=127.0.0.1
 PORT=6379
@@ -29,8 +30,10 @@ case "${1:-}" in
             echo "Redis is already running (PID: $(pid))"
             exit 0
         fi
+        root install -d -m 0755 "$(dirname "$INSTALLED_CONFIG")"
+        root install -m 0644 "$CONFIG" "$INSTALLED_CONFIG"
         root install -d -o redis -g redis /run/redis /var/log/redis /var/lib/redis
-        redis_user redis-server "$CONFIG"
+        redis_user redis-server "$INSTALLED_CONFIG"
         for _ in $(seq 1 20); do up && break; sleep 0.5; done
         if up; then
             echo "Redis started (PID: $(pid)) on $HOST:$PORT"
@@ -67,9 +70,29 @@ case "${1:-}" in
             echo "Redis is not running"
             exit 1
         fi
+        echo "Source config: $CONFIG"
+        echo "Installed config: $INSTALLED_CONFIG"
+        ;;
+    check)
+        echo "Source config: $CONFIG"
+        echo "Installed config: $INSTALLED_CONFIG"
+        if [ ! -f "$CONFIG" ]; then
+            echo "Source config file not found"
+            exit 1
+        fi
+        if [ ! -f "$INSTALLED_CONFIG" ]; then
+            echo "Installed config file not found"
+            exit 1
+        fi
+        if cmp -s "$CONFIG" "$INSTALLED_CONFIG"; then
+            echo "Config file matches"
+        else
+            echo "Config file differs from source"
+            exit 1
+        fi
         ;;
     *)
-        echo "Usage: $0 {start|stop|status}"
+        echo "Usage: $0 {start|stop|status|check}"
         exit 1
         ;;
 esac

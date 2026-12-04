@@ -5,7 +5,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG="$SCRIPT_DIR/my.cnf"
-INSTALLED_CONFIG=/etc/mysql/conf.d/gmtool.cnf
+INSTALLED_CONFIG=/etc/mysql/conf.d/gmtool-my.cnf
 SERVICE_NAME=mysql
 
 root() {
@@ -22,6 +22,8 @@ case "${1:-}" in
             echo "MySQL is already running"
             exit 0
         fi
+        root install -d -m 0755 "$(dirname "$INSTALLED_CONFIG")"
+        root install -m 0644 "$CONFIG" "$INSTALLED_CONFIG"
         svc start
         for _ in $(seq 1 20); do up && break; sleep 0.5; done
         if up; then
