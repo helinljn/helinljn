@@ -1,7 +1,7 @@
 # 第 23 讲：Redis 缓存、失效策略与 Session
 
 > 前置：[WSL MySQL/Redis 实验准备](../labs/00-wsl-mysql-redis.md)  
-> 环境基准：Python 3.12.16、Django 5.2.19、django-redis 7.0.0、redis 8.2.0。  
+> 环境基准：Python 3.12.16、Django 5.2.19、django-redis 7.0.0、redis-py 7.0.1；WSL Redis Server 7.0.15。  
 > 本讲是可选实验课。默认项目仍是 SQLite + 数据库 Session；只有显式使用 `--settings=config.settings_redis` 才启用 Redis。
 
 ## 1. 目标与边界
@@ -23,7 +23,7 @@
 - 把 Redis 当数据库或唯一真实数据源；
 - 用 Redis 锁替代数据库约束/事务。
 
-本机当前 WSL 的 Redis 服务尚未启动，6379 从 Windows 超时。先按前置文档启动并验证；没有 `PONG` 时不能声称缓存实验通过。
+本讲动态实验要求本机 WSL Redis 已启动并能返回 `PONG`；若 6379 从 Windows 不可达，只能静态阅读源码和配置，不能声称缓存实验通过。本机验证状态与补测记录见第 11 节。
 
 ## 2. 先分清三个对象
 
@@ -484,12 +484,12 @@ from .settings_redis import (  # 只取 cache/session 相关配置
 
 ### 已确认
 
-- Python 3.12.16、Django 5.2.19、django-redis 7.0.0、redis 8.2.0；
+- Python 3.12.16、Django 5.2.19、django-redis 7.0.0、redis-py 7.0.1；
 - `RedisCache`/`DefaultClient` 和 Django `BaseCache`、cache session backend 的真实源码路径；
 - 当前安装没有 `django_redis.session` 模块；
 - 默认项目仍是 SQLite + 数据库 Session。
 
-### 已补测（2026-12-01；WSL Redis 7.0.15 / redis-py 8.2.0 / django-redis 7.0.0）
+### 已补测（2026-12-01；WSL Redis 7.0.15 / redis-py 7.0.1 / django-redis 7.0.0）
 
 - [x] Windows → 6379 连通，`PING` 返回 `PONG`；
 - [x] cache `set/get/add/get_or_set/TTL/incr/get_many/set_many`：`add` 对已存在 key 返回 False、新 key 返回 True，`ttl=30`，`incr` 递增正确；
@@ -518,4 +518,4 @@ from .settings_redis import (  # 只取 cache/session 相关配置
 
 ## 下一讲
 
-课程主线仍以 SQLite 为可重复基线；MySQL/Redis 是可选扩展。继续回到[第 00 讲架构图](00-architecture-map.md)选择下一步，不把外部服务实验混入默认测试。
+[第 24 讲：ASGI 与异步视图——协议、线程桥接与能力边界](24-asgi-async.md) 是可选的 ASGI 专题；若只走主线，可回到[第 00 讲架构图](00-architecture-map.md)选择下一步。课程主线仍以 SQLite 为可重复基线；MySQL/Redis 是可选扩展，不把外部服务实验混入默认测试。

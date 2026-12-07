@@ -1,5 +1,6 @@
 # 第 24 讲：ASGI 与异步视图——协议、线程桥接与能力边界
 
+> 上一讲（课程顺序）：[第 23 讲：Redis 缓存与 Session](23-redis-cache-sessions.md)。本讲是可选专题，实际前置是下一条，不要求先读 MySQL/Redis。
 > 前置：[第 03 讲请求生命周期](03-request-lifecycle.md)、[第 04 讲中间件](04-middleware-request-response.md)、[第 21 讲生产边界](21-capstone-production-boundaries.md)。
 > 环境基准：Python 3.12.16、Django 5.2.19、asgiref 3.13.0。本机未安装 uvicorn/daphne/Channels。
 > 本讲是可选专题课，不改变默认项目配置：项目继续以 SQLite + WSGI 为可重复基线；实验全部在进程内用 mock `scope/receive/send` 完成，不监听端口、不引入新依赖。

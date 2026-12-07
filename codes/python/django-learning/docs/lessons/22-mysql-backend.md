@@ -1,7 +1,7 @@
 # 第 22 讲：MySQL 后端、迁移、SQL 与锁边界
 
 > 前置：[WSL MySQL/Redis 实验准备](../labs/00-wsl-mysql-redis.md)  
-> 环境基准：Python 3.12.16、Django 5.2.19、mysqlclient 2.3.2。  
+> 环境基准：Python 3.12.16、Django 5.2.19、PyMySQL 1.2.4（经 `install_as_MySQLdb` 适配；mysqlclient 2.3.2 为可选替代）。  
 > 本讲是可选实验课。默认项目仍是 SQLite；只有显式使用 `--settings=config.settings_mysql` 才连接 MySQL。
 
 ## 1. 目标与边界
@@ -23,7 +23,7 @@
 - 所有 MySQL/MariaDB 版本兼容矩阵；
 - 把 SQLite 的并发经验直接外推到 MySQL。
 
-本机当前 WSL 的 MySQL 服务尚未启动，因此 3306 从 Windows 超时。这是**前置条件未满足**，不是代码问题；实际动态实验必须等服务启动后补做。
+本讲动态实验要求本机 WSL MySQL 已启动；若 3306 从 Windows 不可达，只能静态阅读源码和配置，不能声称动态实验通过。本机验证状态与补测记录见第 11 节。
 
 ## 2. 架构位置：同一个 ORM，不同 backend
 
@@ -33,7 +33,7 @@ Task.objects.filter(...)
   → SQLCompiler
   → connection.ops.compiler(...)
   → django.db.backends.mysql.compiler / operations
-  → MySQLdb（mysqlclient）
+  → MySQLdb API（mysqlclient，或 PyMySQL.install_as_MySQLdb()）
   → MySQL Server
   → cursor rows
   → converters / ModelIterable / Model.from_db
@@ -57,14 +57,14 @@ ORM 的业务 API 不变，但以下部分会变：
 
 当前 Django 5.2.19 的 MySQL backend：
 
-- 要求 mysqlclient 1.4.3 或更新；本机为 2.3.2；
+- 要求 MySQLdb API 1.4.3 或更新；本机实测 PyMySQL 1.2.4 经 `install_as_MySQLdb()` 适配，mysqlclient 2.3.2 是可选的官方驱动；
 - MySQL 最低版本为 **8.0.11**；
 - MariaDB 最低版本为 **10.5**。
 
 这些条件来自本机：
 
 ```text
-django/db/backends/mysql/base.py      mysqlclient 版本检查
+django/db/backends/mysql/base.py      MySQLdb 版本检查（mysqlclient 或 PyMySQL shim）
 django/db/backends/mysql/features.py  minimum_database_version
 ```
 
@@ -389,10 +389,10 @@ with transaction.atomic():
 
 ### 已确认（源码与静态）
 
-- Django 5.2.19、mysqlclient 2.3.2；
+- Django 5.2.19、PyMySQL 1.2.4（经 `install_as_MySQLdb` 适配；mysqlclient 2.3.2 可选）；
 - MySQL backend 源码中的最低版本检查、错误码映射、server data 查询、features 和 `EXPLAIN` 入口；
 - 项目现有迁移和模型结构；
-- `config.settings_mysql` 的 `check --database default` 通过（真实连接，未触发 `mysql.W002` 严格模式警告）。
+- `config.settings_mysql` 的 `check --database default` 通过（本机以 PyMySQL 1.2.4 适配层连接 MySQL 8.0.45；未触发 `mysql.W002` 严格模式警告）。
 
 ### 已补测（2026-12-01；MySQL 8.0.45 / Ubuntu 24.04）
 
@@ -404,10 +404,11 @@ with transaction.atomic():
 - [x] `EXPLAIN` 返回 **TREE 格式**：`-> Filter: (tasks_task.is_done = 0)` / `-> Index scan on tasks_task using PRIMARY (reverse)`；
 - [x] 环境值：`utf8mb4` / `utf8mb4_unicode_ci` / `time_zone=+08:00` / `lower_case_table_names=0` / `default_storage_engine=InnoDB` / 严格模式开启；
 - [x] 测试库用 `--keepdb` 检查字符集后已 DROP；开发库 12 张表、0 条业务数据，无残留。
+- [x] 2026-12-07 复测（PyMySQL 1.2.4 适配层）：`Ran 14 tests in 6.241s ... OK`；测试库 `utf8mb4_unicode_ci`、12 张表，检查后已 DROP。
 
 ### 环境坑（本机实测）
 
-Windows 上 pip 安装的 mysqlclient 链接的是 MariaDB Connector/C（`MySQLdb._mysql.get_client_info()` 返回 `3.x`），连接使用 `caching_sha2_password` 的 MySQL 8 会在握手阶段失败，报 `(1045, <NULL>)`。此时**密码是对的**，先把账号改成 `mysql_native_password` 或换纯 Python 驱动，不要当成密码错误。详见实验文档的排错段。
+Windows 上 pip 安装的 mysqlclient 链接的是 MariaDB Connector/C（`MySQLdb._mysql.get_client_info()` 返回 `3.x`），连接使用 `caching_sha2_password` 的 MySQL 8 会在握手阶段失败，报 `(1045, <NULL>)`。此时**密码是对的**，先把账号改成 `mysql_native_password` 或换纯 Python 驱动，不要当成密码错误。本项目当前环境使用 PyMySQL 路线，上述问题仅在选择 mysqlclient 时适用；详见实验文档的排错段。
 
 ### 待验证
 

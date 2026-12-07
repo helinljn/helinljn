@@ -4,12 +4,23 @@ Use explicitly with ``manage.py --settings=config.settings_mysql``.
 The default ``config.settings`` remains SQLite so the core test suite does
 not depend on WSL or a running MySQL server.
 
+Django's MySQL backend imports ``MySQLdb``. This project can use either
+mysqlclient (the official driver) or PyMySQL; the fallback below installs
+PyMySQL as the ``MySQLdb`` adapter when mysqlclient is not available.
+
 Credentials are read from the environment; never commit them.
 """
 
 import os
 
-from .settings import *  # noqa: F401,F403
+try:
+    import MySQLdb  # noqa: F401
+except ImportError:
+    import pymysql
+
+    pymysql.install_as_MySQLdb()
+
+from .settings import *  # noqa: F401,F403,E402
 
 
 DATABASES = {

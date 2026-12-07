@@ -1,8 +1,8 @@
 # 实验前置：WSL 中的 MySQL 与 Redis
 
 > 适用课程：[第 22 讲 MySQL](../lessons/22-mysql-backend.md)、[第 23 讲 Redis](../lessons/23-redis-cache-sessions.md)。
-> 本机基准：Python 3.12.16、Django 5.2.19、mysqlclient 2.3.2、django-redis 7.0.0、redis 8.2.0。
-> 本机当前 WSL 服务尚未启动，因此 3306/6379 从 Windows 访问超时；这不是故障，也不是课程已验证连接。
+> 本机基准：Python 3.12.16、Django 5.2.19、PyMySQL 1.2.4（经 `install_as_MySQLdb` 适配；mysqlclient 2.3.2 为可选替代）、django-redis 7.0.0、redis-py 7.0.1；WSL MySQL 8.0.45、Redis Server 7.0.15。
+> 快照 2026-12-07：本机 WSL 的 MySQL 与 Redis 已启动，3306/6379 从 Windows 可达；动态实验记录见第 8 节与第 22/23 讲验证章。服务状态会变化，以当次复测为准。
 
 ## 1. 为什么单列一个前置文档
 
@@ -21,10 +21,12 @@ MySQL 和 Redis 都是**可选外部服务**，不属于 Django 项目默认的 
 默认项目只依赖 Django；MySQL/Redis 实验的第三方包不进入默认环境。确认当前解释器后按需安装：
 
 ```bash
-python -m pip install mysqlclient==2.3.2 django-redis==7.0.0 redis==8.2.0
+# 当前环境使用 PyMySQL 作为 MySQLdb 适配层
+python -m pip install "PyMySQL==1.2.4" django-redis==7.0.0 redis==7.0.1
+# 可选：mysqlclient==2.3.2（Windows 上可能需要本机 MySQL 客户端库和编译工具）
 ```
 
-Windows 安装 `mysqlclient` 可能需要本机 MySQL 客户端库和编译工具；安装失败时先修复构建环境，不要把连接失败误判为 Django 配置问题。安装后用 `python -c "import MySQLdb, django_redis, redis; print('labs deps ok')"` 验证。
+当前项目的 `config/settings_mysql.py` 已内置 PyMySQL 适配，因此优先安装 PyMySQL；如果选择 mysqlclient，Windows 上可能需要本机 MySQL 客户端库和编译工具，安装失败时先修复构建环境，不要把连接失败误判为 Django 配置问题。安装后用 `python -c "import pymysql, django_redis, redis; print('labs deps ok')"` 验证。
 
 ## 2. 启动服务
 
@@ -70,7 +72,7 @@ python -c "import socket; s=socket.create_connection(('127.0.0.1', 3306), 2); pr
 python -c "import socket; s=socket.create_connection(('127.0.0.1', 6379), 2); print('redis open'); s.close()"
 ```
 
-**端口通、但 Python 连 MySQL 报 `(1045, <NULL>)` 而 `mysql` 命令行能连上**：服务端认证插件是 `caching_sha2_password`（MySQL 8 默认），而 Windows 上 pip 安装的 mysqlclient 常链接 MariaDB Connector/C——用 `MySQLdb._mysql.get_client_info()` 查看，返回 `3.x` 就是这个组合，握手阶段会失败且报错信息为空。两种处理：
+**端口通、但 Python 连 MySQL 报 `(1045, <NULL>)` 而 `mysql` 命令行能连上（mysqlclient/MySQLdb 路线）**：服务端认证插件是 `caching_sha2_password`（MySQL 8 默认），而 Windows 上 pip 安装的 mysqlclient 常链接 MariaDB Connector/C——用 `MySQLdb._mysql.get_client_info()` 查看，返回 `3.x` 就是这个组合，握手阶段会失败且报错信息为空。两种处理：
 
 ```sql
 -- 教学环境权宜；MySQL 8.4+ 默认禁用该插件
@@ -78,7 +80,7 @@ ALTER USER 'django_lab'@'127.0.0.1' IDENTIFIED WITH mysql_native_password BY '<�
 FLUSH PRIVILEGES;
 ```
 
-或改用纯 Python 驱动：`pip install pymysql cryptography`，并在入口 `pymysql.install_as_MySQLdb()`。先记录 `get_client_info()` 再判断，不要误当成密码错误。
+本项目当前采用纯 Python 路线：PyMySQL 1.2.4 + cryptography 51.0.0，适配代码在 `config/settings_mysql.py`，导入设置时会执行 `pymysql.install_as_MySQLdb()`。先记录实际驱动再判断，不要误当成密码错误。
 
 预期两项都成功后再进行对应章节实验。**端口关闭时应停止动态实验**，不要把连接失败写成“代码有问题”。
 
