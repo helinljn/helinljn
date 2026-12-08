@@ -12,5 +12,5 @@ dependencies:
   - requests=2.34.2
   - pip
   - pip:
-    - django-simpleui==2026.1.13
+    - django-jazzmin==3.0.5
     - PyMySQL[rsa]==1.2.4
