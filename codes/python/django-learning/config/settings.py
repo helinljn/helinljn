@@ -27,6 +27,15 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+JAZZMIN_SETTINGS = {
+    "site_title": "我的后台",
+    "site_header": "运营控制台",
+    "site_brand": "Ops",
+    "welcome_sign": "欢迎回来",
+    "copyright": "CYou",
+    "navigation_expanded": False,        # 侧边栏默认折叠
+    "show_ui_builder": False,            # 打开可视化定制器
+}
 
 # Application definition
 
