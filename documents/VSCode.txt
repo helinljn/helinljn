@@ -8,8 +8,13 @@
     4. Markdown All in One
 
     5. Database Client
-        CREATE USER 'root'@'127.0.0.1' IDENTIFIED BY '111111';
+        # 创建用户
+        CREATE USER 'root'@'127.0.0.1' IDENTIFIED BY 'root';
         GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1';
+        FLUSH PRIVILEGES;
+
+        # 修改密码
+        ALTER USER 'root'@'127.0.0.1' IDENTIFIED BY 'root';
         FLUSH PRIVILEGES;
 
 【下载地址】
