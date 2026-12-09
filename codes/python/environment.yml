@@ -1,4 +1,4 @@
-name: py312
+name: django52
 channels:
   - https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge/
   - defaults

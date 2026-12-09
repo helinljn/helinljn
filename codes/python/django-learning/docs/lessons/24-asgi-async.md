@@ -268,7 +268,7 @@ async def aget(self, *args, **kwargs):
 
 ## 10. 可复现实验（进程内，无服务器）
 
-以下实验都在项目根目录、py312 环境执行；不装新包、不监听端口。共用脚手架：
+以下实验都在项目根目录、django52 环境执行；不装新包、不监听端口。共用脚手架：
 
 ```python
 import os, asyncio

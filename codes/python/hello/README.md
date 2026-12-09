@@ -8,24 +8,24 @@
 
 ```bat
 conda env create -f environment.yml
-conda activate py312
+conda activate django52
 ```
 
-如果本机已经存在 `py312` 环境，并希望按当前配置更新：
+如果本机已经存在 `django52` 环境，并希望按当前配置更新：
 
 ```bat
 conda env update -f environment.yml --prune
-conda activate py312
+conda activate django52
 ```
 
 Linux 环境使用 `environment-linux.yml`：
 
 ```bash
 conda env create -f environment-linux.yml
-conda activate py312
+conda activate django52
 ```
 
-VS Code 已配置默认解释器路径为 `C:\Users\${env:USERNAME}\.conda\envs\py312\python.exe`，打开项目后确认右下角解释器为 `py312` 即可。若在 PowerShell 中无法执行 `conda activate`，请切换到 Windows CMD。
+VS Code 已配置默认解释器路径为 `C:\Users\${env:USERNAME}\.conda\envs\django52\python.exe`，打开项目后确认右下角解释器为 `django52` 即可。若在 PowerShell 中无法执行 `conda activate`，请切换到 Windows CMD。
 
 ## 学习顺序
 

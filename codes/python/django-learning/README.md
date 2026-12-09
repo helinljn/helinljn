@@ -86,10 +86,10 @@ django-learning/
 
 ### 使用现有 Conda 环境
 
-本项目开发时使用的环境名为 `py312`：
+本项目开发时使用的环境名为 `django52`：
 
 ```bash
-conda activate py312
+conda activate django52
 ```
 
 ### 创建新的 Conda 环境
@@ -97,8 +97,8 @@ conda activate py312
 核心运行只需要 Python 和 Django：
 
 ```bash
-conda create -n py312 -c conda-forge python=3.12 django=5.2
-conda activate py312
+conda create -n django52 -c conda-forge python=3.12 django=5.2
+conda activate django52
 ```
 
 请确认实际使用的解释器位于目标 Conda 环境：

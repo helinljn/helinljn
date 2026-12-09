@@ -30,7 +30,7 @@ import pathlib       # 标准库
 
 ```bat
 conda env create -f environment.yml
-conda activate py312
+conda activate django52
 ```
 
 Python 内置的 `venv` 也是常见方案：
@@ -98,7 +98,7 @@ pip freeze > requirements.txt
 建议：先激活目标环境，再安装包。
 
 ```bat
-conda activate py312
+conda activate django52
 pip install requests
 ```
 
