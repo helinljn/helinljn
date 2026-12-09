@@ -10,6 +10,7 @@ dependencies:
   - redis-py=7.0.1
   - python-decouple=3.8
   - requests=2.34.2
+  - urllib3=2.8.0
   - pip
   - pip:
     - django-unfold==0.110.1
