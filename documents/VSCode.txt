@@ -8,14 +8,6 @@
     4. Markdown All in One
 
     5. Database Client
-        # 创建用户
-        CREATE USER 'root'@'127.0.0.1' IDENTIFIED BY 'root';
-        GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1';
-        FLUSH PRIVILEGES;
-
-        # 修改密码
-        ALTER USER 'root'@'127.0.0.1' IDENTIFIED BY 'root';
-        FLUSH PRIVILEGES;
 
 【下载地址】
     https://update.code.visualstudio.com/1.144.1/win32-x64/stable

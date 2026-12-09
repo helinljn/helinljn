@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Redis manager: start / stop / status / check. Uses redis.conf next to this script.
+# Redis manager: start / stop / status / check. Uses django-redis.conf next to this script.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONFIG="$SCRIPT_DIR/redis.conf"
-INSTALLED_CONFIG=/etc/redis/gmtool-redis.conf
+CONFIG="$SCRIPT_DIR/django-redis.conf"
+INSTALLED_CONFIG=/etc/redis/django-redis.conf
 PID_FILE=/run/redis/redis-server.pid
 HOST=127.0.0.1
 PORT=6379
@@ -21,7 +21,7 @@ redis_user() {
 up() { redis-cli -h "$HOST" -p "$PORT" PING >/dev/null 2>&1; }
 
 pid() {
-    cat "$PID_FILE" 2>/dev/null || pgrep -f "redis-server.*redis.conf" 2>/dev/null || true
+    cat "$PID_FILE" 2>/dev/null || pgrep -f "redis-server.*django-redis.conf" 2>/dev/null || true
 }
 
 case "${1:-}" in

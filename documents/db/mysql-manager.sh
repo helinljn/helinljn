@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# MySQL manager: start / stop / status / check. Uses my.cnf next to this script.
+# MySQL manager: start / stop / status / check. Uses django-my.cnf next to this script.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONFIG="$SCRIPT_DIR/my.cnf"
-INSTALLED_CONFIG=/etc/mysql/conf.d/gmtool-my.cnf
+CONFIG="$SCRIPT_DIR/django-my.cnf"
+INSTALLED_CONFIG=/etc/mysql/conf.d/django-my.cnf
 SERVICE_NAME=mysql
 
 root() {

@@ -1,8 +1,8 @@
 # =============================================================
 # MySQL 8.0.45 configuration for this Django project
 # Target host : Ubuntu 24.04, 8 vCPU / 16 GB (co-located Django + MySQL + Redis)
-# Placement   : /etc/mysql/conf.d/gmtool-my.cnf
-#               or /etc/mysql/mysql.conf.d/gmtool-my.cnf
+# Placement   : /etc/mysql/conf.d/django-my.cnf
+#               or /etc/mysql/mysql.conf.d/django-my.cnf
 #
 # Memory budget (16 GB total, co-located):
 #   MySQL  ~6-6.5G | Redis ~1.5G | Django ~3-4G | OS ~1.5G

@@ -1,0 +1,146 @@
+1. 环境
+    WSL1-Ubuntu-24.04
+
+2. 安装 MySQL-8.0.45 和 Redis-7.0.15
+    sudo apt update
+    sudo apt install -y mysql-server redis-server
+
+3. 启动/停止/状态/配置检查
+    使用本目录下的管理脚本（会先把同目录的配置安装到系统配置路径）：
+        ./mysql-manager.sh {start|stop|status|check}
+        ./redis-manager.sh {start|stop|status|check}
+
+4. 登录/连接
+    # 登录 MySQL(root，本机走 auth_socket，需 sudo，无需密码)
+    sudo mysql -u root
+
+    # 登录 MySQL
+    mysql -h 127.0.0.1 -u root -p <password>
+
+    # 连接 redis
+    redis-cli -h 127.0.0.1 -p 6379 -a <password>
+
+5. 配置文件
+    MySQL:
+        源文件: 本目录 django-my.cnf
+        安装到: /etc/mysql/conf.d/django-my.cnf
+        端口 3306，绑定 127.0.0.1，字符集 utf8mb4 / utf8mb4_unicode_ci
+        错误日志: /var/log/mysql/error.log
+
+    Redis:
+        源文件: 本目录 django-redis.conf
+        安装到: /etc/redis/django-redis.conf
+        端口 6379，绑定 127.0.0.1，protected-mode yes，daemonize yes
+        PID: /run/redis/redis-server.pid
+        日志: /var/log/redis/redis-server.log
+        数据目录: /var/lib/redis，appendonly yes(AOF 持久化)
+
+6. MySQL 常用命令
+    # 库相关
+    SHOW DATABASES;                                  -- 查看所有数据库
+    USE dbname;                                      -- 切换数据库
+    CREATE DATABASE dbname DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    DROP DATABASE dbname;                            -- 删除数据库
+
+    # 表相关
+    SHOW TABLES;                                     -- 查看当前库的所有表
+    DESC tablename;                                  -- 查看表结构
+    SHOW CREATE TABLE tablename;                     -- 查看建表语句
+    CREATE TABLE tablename (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(64));
+    ALTER TABLE tablename ADD COLUMN age INT;        -- 加字段
+    DROP TABLE tablename;                            -- 删表
+
+    # 数据增删改查
+    SELECT * FROM tablename LIMIT 10;
+    INSERT INTO tablename (name, age) VALUES ('tom', 20);
+    UPDATE tablename SET age = 21 WHERE name = 'tom';
+    DELETE FROM tablename WHERE name = 'tom';
+
+    # 创建用户
+    CREATE USER 'test'@'127.0.0.1' IDENTIFIED BY 'test';
+    GRANT ALL PRIVILEGES ON *.* TO 'test'@'127.0.0.1';
+
+    # 修改密码
+    ALTER USER 'test'@'127.0.0.1' IDENTIFIED BY 'test';
+
+    # 查看权限
+    SHOW GRANTS FOR 'test'@'127.0.0.1';
+
+    # 删除用户
+    DROP USER IF EXISTS 'test'@'127.0.0.1';
+
+    # 状态与信息
+    SELECT VERSION();                                -- 版本
+    SHOW PROCESSLIST;                                -- 当前连接/进程
+    SHOW VARIABLES LIKE 'character%';                -- 字符集相关变量
+    SHOW STATUS;                                     -- 服务器状态
+
+    # 备份与恢复(在终端执行，非 MySQL 内)
+    mysqldump -u root -p dbname > dbname.sql         -- 备份单库
+    mysql -u root -p dbname < dbname.sql             -- 恢复单库
+
+7. Redis 常用命令
+    # 通用/键
+    PING                                             -- 测试连通，返回 PONG
+    DBSIZE                                           -- 当前库 key 数量
+    INFO                                             -- 服务器信息
+    SELECT 0                                         -- 切换到第 0 个库
+    KEYS *                                           -- 列出所有 key(数据量大时慎用)
+    SCAN 0                                           -- 游标迭代 key(推荐)
+    TYPE key                                         -- key 的类型
+    EXISTS key                                       -- 是否存在
+    DEL key                                          -- 删除 key
+    EXPIRE key 60                                    -- 设置 60 秒过期
+    TTL key                                          -- 查看剩余过期时间(-1 永不过期)
+    RENAME key newkey                                -- 重命名
+    FLUSHDB                                          -- 清空当前库
+    FLUSHALL                                         -- 清空所有库
+
+    # String
+    SET key value
+    GET key
+    SETNX key value                                  -- 不存在时才设置
+    SETEX key 60 value                               -- 设置值并指定过期秒数
+    INCR key                                         -- 自增 1
+    DECR key                                         -- 自减 1
+    MSET k1 v1 k2 v2                                 -- 批量设置
+    MGET k1 k2                                       -- 批量获取
+
+    # Hash
+    HSET user:1 name tom age 20
+    HGET user:1 name
+    HGETALL user:1
+    HDEL user:1 age
+    HKEYS user:1
+    HVALS user:1
+
+    # List
+    LPUSH list a                                     -- 左端插入
+    RPUSH list b                                     -- 右端插入
+    LPOP list                                        -- 左端弹出
+    RPOP list                                        -- 右端弹出
+    LRANGE list 0 -1                                 -- 查看全部
+    LLEN list                                        -- 长度
+
+    # Set
+    SADD set a b c
+    SMEMBERS set
+    SREM set a
+    SISMEMBER set a
+    SCARD set                                        -- 元素个数
+
+    # ZSet(有序集合)
+    ZADD zset 100 a 200 b
+    ZRANGE zset 0 -1 WITHSCORES
+    ZRANGEBYSCORE zset 100 200                       -- 按分数范围
+    ZREM zset a
+    ZCARD zset
+
+    # 持久化与服务器
+    SAVE                                             -- 同步 RDB 快照(阻塞)
+    BGSAVE                                           -- 异步 RDB 快照
+    BGREWRITEAOF                                     -- 重写 AOF
+    CONFIG GET maxmemory                             -- 读取配置
+    CONFIG SET maxmemory 1gb                         -- 修改配置(即时生效)
+    CLIENT LIST                                      -- 客户端连接列表
+    SHUTDOWN                                         -- 关闭服务(会先持久化)
