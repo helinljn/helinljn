@@ -15,7 +15,7 @@
     sudo mysql -u root
 
     # 登录 MySQL
-    mysql -h 127.0.0.1 -u root -p <password>
+    mysql -h 127.0.0.1 -u test -p
 
     # 连接 redis
     redis-cli -h 127.0.0.1 -p 6379 -a <password>
