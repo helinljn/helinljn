@@ -1,0 +1,12 @@
+/* 教程演示用样式，通过 UNFOLD["STYLES"] 注入到后台每个页面。
+   第 05 讲会说明：STYLES 可以是字符串、lambda request、或点分路径，
+   由 unfold.sites.UnfoldAdminSite._get_list() 统一解析为 URL 列表。 */
+
+.unfold-tutorial-banner {
+    background-color: var(--color-primary-50, #eef2ff);
+    border: 1px solid var(--color-primary-200, #c7d2fe);
+    border-radius: var(--border-radius, 6px);
+    color: var(--color-primary-800, #3730a3);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+}

@@ -1,0 +1,13 @@
+{% comment %}
+change_form_before_template：在 <form> 内部最前面渲染。
+对应 unfold/templates/admin/change_form.html 里的
+    {% if adminform.model_admin.change_form_before_template %}
+这里可以放表单字段之外的信息，但不能再嵌套 <form>。
+
+注意：Django 的 {# ... #} 注释**只能单行**；跨行注释必须用 comment 标签，
+否则注释里的 {% ... %} 会被真正解析。
+{% endcomment %}
+<div class="unfold-tutorial-banner mb-4">
+    change_form_before_template 注入点 —— 表单内部顶端。
+    {% if adminform.form.errors %}<strong>表单有错误。</strong>{% endif %}
+</div>

@@ -1,0 +1,70 @@
+{% extends "admin/index.html" %}
+{% load i18n unfold %}
+{% comment %}
+仪表盘模板覆盖（第 19 讲解）。
+
+**关键事实**：``DASHBOARD_CALLBACK`` 只负责把变量注入 context，
+它**不会**自动渲染任何东西。Unfold 默认的 ``admin/index.html`` 是：
+
+    {% block content %}
+        {% include "unfold/helpers/dashboard_default.html" %}
+    {% endblock %}
+
+只显示 app_list + 最近操作历史。想展示 KPI 卡片、图表、tracker，
+必须覆盖 ``admin/index.html``。
+
+因为 ``DIRS = [BASE_DIR / "templates"]`` 排在 ``APP_DIRS`` 之前，
+这个文件会优先于 ``unfold/templates/admin/index.html`` 命中
+（filesystem loader 先于 app_directories loader）。
+注意：``{% extends %}`` 必须是模板的第一个标签，注释要放在它后面。
+{% endcomment %}
+
+{% block content %}
+    <div class="flex flex-col gap-6">
+
+        {% if tutorial_banner %}
+            <div class="unfold-tutorial-banner">{{ tutorial_banner }}</div>
+        {% endif %}
+
+        {% if tutorial_kpis %}
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {% for kpi in tutorial_kpis %}
+                    {% component "unfold/components/card.html" with title=kpi.title icon=kpi.icon %}
+                        <div class="text-2xl font-semibold text-important">{{ kpi.value }}</div>
+                    {% endcomponent %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if tutorial_tracker %}
+            {% component "unfold/components/card.html" with title="任务完成热力条" description="每个色块代表一个任务" %}
+                {% component "unfold/components/tracker.html" with data=tutorial_tracker size="md" %}{% endcomponent %}
+            {% endcomponent %}
+        {% endif %}
+
+        {% comment %}
+        第 19 讲 4.4 节：自定义组件（component_class=）。
+
+        和上面的区别：上面两个卡片的变量来自 DASHBOARD_CALLBACK，
+        这个卡片的变量由 TaskKpiComponent.get_context_data() 现算。
+        组件自己拿到 request，能做权限相关的计算（见 ProjectBreakdownComponent）。
+        {% endcomment %}
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {% component "unfold/components/card.html" with component_class="TaskKpiComponent" title="任务总览" icon="insights" %}
+                <div class="text-2xl font-semibold text-important">{{ summary }}</div>
+                <div class="text-sm text-subtle">完成率 {{ percent }}%</div>
+            {% endcomponent %}
+
+            {% component "unfold/components/card.html" with component_class="ProjectBreakdownComponent" title="项目待办分布" icon="folder" %}
+                <ul class="text-sm">
+                    {% for project in projects %}
+                        <li>{{ project.code }} · 待办 {{ project.task_total }}</li>
+                    {% endfor %}
+                </ul>
+                {% if limited %}<div class="text-xs text-subtle">（非超管仅显示前 3 个）</div>{% endif %}
+            {% endcomponent %}
+        </div>
+
+        {{ block.super }}
+    </div>
+{% endblock %}

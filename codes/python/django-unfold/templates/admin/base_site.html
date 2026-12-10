@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+{% load i18n unfold %}
+{% comment %}
+项目级 admin 基模板覆盖（第 19 讲）。
+
+**为什么要覆盖**：``GLOBAL_CALLBACK`` 对每个 admin 请求都会把变量注入
+context，但**是否显示完全由模板决定**。Unfold 自带的
+``unfold/templates/admin/base.html`` 只在 messages 区块和 content 区块
+有固定结构，没有为任意 context 变量留位置。
+
+这里覆盖 ``admin/base_site.html`` 并给 ``content`` 区块加一层包裹，
+让所有后台页面（changelist / changeform / 自定义页）都能显示
+``tutorial_banner``。
+
+注意 ``{% extends %}`` 必须是第一个标签，注释只能放在它后面 —— 否则抛
+``TemplateSyntaxError: {% extends %} must be the first tag``。
+{% endcomment %}
+
+{% block content %}
+    {% if tutorial_banner %}
+        <div class="unfold-tutorial-banner mb-4">{{ tutorial_banner }}</div>
+    {% endif %}
+
+    {{ block.super }}
+{% endblock %}

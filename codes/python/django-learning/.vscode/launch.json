@@ -11,8 +11,7 @@
             "program": "${workspaceFolder}/manage.py",
             "args": [
                 "runserver",
-                "0.0.0.0:8000",
-                "--noreload"
+                "0.0.0.0:8000"
             ],
             "django": true,
             "console": "integratedTerminal",

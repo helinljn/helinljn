@@ -1,0 +1,10 @@
+{% comment %}
+Project/Task 列表页顶部注入点：ModelAdmin.list_before_template
+渲染位置：unfold/templates/admin/change_list.html 的
+    {% if cl.model_admin.list_before_template and not is_popup %}
+上下文：完整的 changelist 上下文（cl、opts、request、各主题变量）
+{% endcomment %}
+<div class="unfold-tutorial-banner mb-4">
+    这是通过 <code>list_before_template</code> 注入的内容。当前模型：
+    <strong>{{ cl.opts.verbose_name }}</strong>，共 {{ cl.result_count }} 条。
+</div>

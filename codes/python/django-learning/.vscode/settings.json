@@ -10,9 +10,6 @@
 
     "files.exclude": {
         "**/.git": true,
-        "**/.svn": true,
-        "**/.vscode": true,
-        "**/db.sqlite3": true,
-        "**/__pycache__": true,
+        "**/.svn": true
     }
 }

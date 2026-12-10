@@ -1,0 +1,9 @@
+{% comment %}
+change_form_after_template：在 <form> 内部最后面、submit_line 之前渲染。
+此处仍在 <form> 内，可以放 hidden input。
+{% endcomment %}
+<div class="text-subtle mt-6 text-xs">
+    change_form_after_template 注入点 —— 表单内部底部。
+    此处仍在 <code>&lt;form&gt;</code> 内，可以放 hidden input。
+</div>
+<input type="hidden" name="injected_by" value="form_after">

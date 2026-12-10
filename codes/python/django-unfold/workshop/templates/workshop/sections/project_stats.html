@@ -1,0 +1,21 @@
+{% comment %}
+TemplateSection 的模板。上下文来自 get_context_data()，
+并自动带上 request 与 instance（见 unfold/sections.py::TemplateSection.render）。
+{% endcomment %}
+<div class="bg-white border border-base-200 rounded-default p-4 dark:bg-base-900 dark:border-base-800">
+    <h3 class="font-semibold mb-3 text-important">项目任务统计</h3>
+    <dl class="grid grid-cols-3 gap-3 text-center">
+        <div>
+            <dt class="text-subtle text-xs">总数</dt>
+            <dd class="text-xl font-semibold">{{ total }}</dd>
+        </div>
+        <div>
+            <dt class="text-subtle text-xs">已完成</dt>
+            <dd class="text-xl font-semibold text-green-600">{{ done }}</dd>
+        </div>
+        <div>
+            <dt class="text-subtle text-xs">未完成</dt>
+            <dd class="text-xl font-semibold text-red-600">{{ pending }}</dd>
+        </div>
+    </dl>
+</div>

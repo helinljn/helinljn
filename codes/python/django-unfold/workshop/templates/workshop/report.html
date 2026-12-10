@@ -1,0 +1,84 @@
+{% extends "admin/base_site.html" %}
+{% load i18n unfold %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+    <div class="flex flex-col gap-6">
+
+        {% if tutorial_banner %}
+            <div class="unfold-tutorial-banner">{{ tutorial_banner }}</div>
+        {% endif %}
+
+        {# 第 19 讲：{% component %} 是 unfold 提供的模板标签，对应 #}
+        {# templatetags/unfold.py::do_component，模板名用引号包裹。 #}
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {% component "unfold/components/card.html" with title="任务总数" icon="inventory_2" %}
+                <div class="text-2xl font-semibold text-important">{{ task_total }}</div>
+            {% endcomponent %}
+
+            {% component "unfold/components/card.html" with title="已完成" icon="task_alt" %}
+                <div class="text-2xl font-semibold text-green-600">{{ task_done }}</div>
+            {% endcomponent %}
+
+            {% component "unfold/components/card.html" with title="未完成" icon="pending_actions" %}
+                <div class="text-2xl font-semibold text-red-600">{{ task_open }}</div>
+            {% endcomponent %}
+        </div>
+
+        {% if section == "tasks" %}
+            {% component "unfold/components/card.html" with title="任务明细" %}
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-base-200 dark:border-base-800">
+                            <th class="py-2">任务</th>
+                            <th class="py-2">项目</th>
+                            <th class="py-2">负责人</th>
+                            <th class="py-2">状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in task_list %}
+                            <tr class="border-b border-base-200 last:border-b-0 dark:border-base-800">
+                                <td class="py-2">{{ task.title }}</td>
+                                <td class="py-2">{{ task.project|default:"—" }}</td>
+                                <td class="py-2">{{ task.owner|default:"—" }}</td>
+                                <td class="py-2">
+                                    {% if task.is_done %}
+                                        <span class="text-green-600">已完成</span>
+                                    {% else %}
+                                        <span class="text-red-600">未完成</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="py-4 text-subtle">暂无任务</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endcomponent %}
+        {% else %}
+            {% component "unfold/components/card.html" with title="项目任务量 Top 10" %}
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-base-200 dark:border-base-800">
+                            <th class="py-2">项目</th>
+                            <th class="py-2">任务数</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for project in project_stats %}
+                            <tr class="border-b border-base-200 last:border-b-0 dark:border-base-800">
+                                <td class="py-2">{{ project.code }} · {{ project.name }}</td>
+                                <td class="py-2">{{ project.task_total }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="2" class="py-4 text-subtle">暂无项目</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endcomponent %}
+        {% endif %}
+
+    </div>
+{% endblock %}
