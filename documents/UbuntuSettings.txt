@@ -2,55 +2,86 @@
 -- Ubuntu 系统设置 --
 ---------------------
 
-【0. 版本更新至Ubuntu-24.04】
+环境说明：本文档按使用场景分为两部分
+  【A】物理机 / 服务器（Ubuntu 24.04 LTS）
+  【B】WSL 子系统（Windows 下的 Ubuntu 24.04，配合 VS2019 调试）
+两部分配置目标不同，请勿混用。
 
-【1. 修改ssh配置禁止root用户远程登录】
-    vi /etc/ssh/sshd_config
+========================================
+【A】物理机 / 服务器常规设置
+========================================
+
+【A0. 版本】
+    目标版本：Ubuntu 24.04 LTS (noble)
+
+【A1. SSH 安全配置：禁止 root 远程登录】
+    sudo vi /etc/ssh/sshd_config
         PermitRootLogin no
         PasswordAuthentication yes
 
-【2. 修改更新源为aliyun】
-    cp /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/ubuntu.sources.bak
-    vi /etc/apt/sources.list.d/ubuntu.sources
+    若 /etc/ssh/sshd_config.d/ 下存在 drop-in 配置文件，
+    其中的同名项会覆盖此处设置，需一并检查。
+    sudo systemctl restart ssh
 
-    将源文件内容全部删除，并添加以下源
+【A2. 修改更新源为阿里云】
+    sudo cp /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/ubuntu.sources.bak
+    sudo vi /etc/apt/sources.list.d/ubuntu.sources
+    将源文件内容全部删除，并添加以下源：
         Types: deb
-        URIs: http://mirrors.aliyun.com/ubuntu/
+        URIs: https://mirrors.aliyun.com/ubuntu/
         Suites: noble noble-updates noble-security
         Components: main restricted universe multiverse
         Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 
-    执行：
-        apt update
-        apt upgrade
+    sudo apt update
+    sudo apt upgrade
 
-    如果遇到`Failed to take /etc/passwd lock: Invalid argument`报错，直接执行以下命令：
-        cd /bin && mv -f systemd-sysusers{,.org} && ln -s echo systemd-sysusers
+    若遇到 `Failed to take /etc/passwd lock: Invalid argument` 报错
+    （多见于 WSL / 容器环境），临时执行：
+        cd /bin
+        sudo mv -f systemd-sysusers systemd-sysusers.org
+        sudo ln -s echo systemd-sysusers
         cd ~
-        apt --fix-broken install
-        apt upgrade
+        sudo apt --fix-broken install
+        sudo apt upgrade
+    修复完成后务必恢复，否则系统会一直缺失该组件：
+        cd /bin
+        sudo rm -f systemd-sysusers
+        sudo mv -f systemd-sysusers.org systemd-sysusers
+        cd ~
 
-【3. ~/.bashrc相关的alias修改】
+【A3. ~/.bashrc 别名】
     # alias
     alias cp='cp -i'
     alias mv='mv -i'
     alias rm='rm -i'
     alias lla='ls -Alh'
 
-【4. coredump相关设置】
-    # format the name of core file.
-    # %% – 符号%
-    # %p – 进程号
-    # %u – 进程用户id
-    # %g – 进程用户组id
-    # %s – 生成core文件时收到的信号
-    # %t – 生成core文件的时间戳(seconds since 0:00h, 1 Jan 1970)
-    # %h – 主机名
-    # %e – 程序文件名
-    echo "core_%e_%p" > /proc/sys/kernel/core_pattern
+【A4. coredump 设置（持久化）】
+    core 文件生成在进程当前工作目录：
+        sudo vi /etc/sysctl.d/99-coredump.conf
+            kernel.core_pattern = core_%e_%p
+        sudo sysctl --system
 
-【5. 优化系统设置】
-    打开/etc/security/limits.conf文件，加入以下选项
+    验证（应输出 core_%e_%p；
+    若仍以 | 开头说明被 systemd-coredump 接管，需检查其他 sysctl 配置）：
+        cat /proc/sys/kernel/core_pattern
+
+    注意：进程当前目录需有写权限，否则 core 会静默生成失败。
+
+    占位符说明：
+        %%  符号 %
+        %p  进程号
+        %u  进程用户 id
+        %g  进程用户组 id
+        %s  生成 core 文件时收到的信号
+        %t  时间戳（秒，自 1970-01-01 00:00:00 起）
+        %h  主机名
+        %e  程序文件名
+
+【A5. 优化系统资源限制】
+    sudo vi /etc/security/limits.conf
+    在文件末尾加入以下选项：
         root soft core   unlimited
         root hard core   unlimited
         root soft nofile 102400
@@ -61,82 +92,87 @@
         * soft nofile 102400
         * hard nofile 102400
 
-【6. ufw防火墙相关】
-    开启防火墙：
-        ufw enable
-        ufw default deny
-    关闭防火墙：
-        ufw disable
-    查看端口：
-        ufw status verbose
-    开放端口：
-        ufw allow 22
-        ufw allow 3690
-        ufw allow 8088
+    注意：此配置仅对经 PAM 登录的会话生效。
+          由 systemd 管理的服务需在其 unit 文件中另行设置：
+          LimitNOFILE=102400
+          LimitCORE=infinity
+
+【A6. ufw 防火墙】
+    务必先放行端口再开启防火墙，否则会切断 SSH 连接：
+        sudo ufw allow 22
+        sudo ufw allow 8018
+
+    设置默认策略并开启：
+        sudo ufw default deny incoming
+        sudo ufw default allow outgoing
+        sudo ufw enable
+
+    查看状态：
+        sudo ufw status verbose
     关闭端口：
-        ufw delete allow 8088
+        sudo ufw delete allow 8018
+    关闭防火墙：
+        sudo ufw disable
 
-【7. svn搭建】
-su root
-mkdir -p /mydata/svn
-cd /mydata/svn
-svnadmin create hedalin
-cd hedalin/conf
-chmod u=rw,g=,o= ./*
+【A7. SVN 搭建】
+    sudo su
+    mkdir -p /mydata/svn
+    cd /mydata/svn
+    svnadmin create hedalin
+    cd hedalin/conf
+    chmod u=rw,g=,o= ./*
 
-vi svnserve.conf
-anon-access = none
-auth-access = write
-password-db = passwd
-authz-db = authz
+    vi svnserve.conf
+    去除以下各行行首的 #，并确保顶格无空格：
+        anon-access = none
+        auth-access = write
+        password-db = passwd
+        authz-db = authz
 
-vi passwd
-hedalin = xxx
+    vi passwd
+    在 [users] 段下添加（若模板中该段被注释，先取消注释）：
+        [users]
+        hedalin = xxx
 
-vi authz
-[groups]
-admin = hedalin
+    vi authz
+        [groups]
+        admin = hedalin
 
-[hedalin:/]
-@admin = rw
+        [hedalin:/]
+        @admin = rw
 
-svnserve -d -r /mydata/svn
-最后：开启svn的端口号3690
+    启动服务：
+        svnserve -d -r /mydata/svn
+    放行 3690 端口（见 A6）。
 
-测试：
-svn co svn://127.0.0.1/hedalin ./shmilyl --username hedalin --password xxx
+    测试：
+        svn co svn://127.0.0.1/hedalin ./shmilyl --username hedalin --password xxx
 
-【8. 常用工具安装】
-apt remove vim
-apt -y install vim
-apt -y install lrzsz
-apt -y install dos2unix
-apt -y install ntpdate
-apt -y install net-tools
-apt -y install subversion
-apt -y install build-essential
-apt -y install autoconf
-apt -y install automake
-apt -y install cmake
-apt -y install libtool
-apt -y install gdb
-apt -y install zip
-apt -y install unzip
-apt -y install zlib1g
-apt -y install zlib1g-dev
-apt -y install manpages
-apt -y install manpages-dev
-apt -y install binutils
-apt -y install binutils-dev
-apt -y install patchelf
-apt -y install pkg-config
+    注意：passwd 中密码为明文，已通过 chmod 限制文件权限，请勿再放宽。
 
-【9. 最后清理动作】
-apt autoremove
-apt clean
-apt autoclean
+【A8. 常用工具安装】
+    ntpdate 在 24.04 中已降级为过渡包，时间同步改用系统自带的 timedatectl：
+        sudo timedatectl set-ntp true
+        timedatectl status
 
-【10. 文件权限问题】
+    sudo apt remove vim
+    sudo apt -y install vim \
+        lrzsz dos2unix net-tools subversion \
+        build-essential autoconf automake cmake libtool \
+        gdb zip unzip zlib1g zlib1g-dev \
+        manpages manpages-dev binutils binutils-dev \
+        patchelf pkg-config
+
+【A9. 最后清理动作】
+    sudo apt autoremove
+    sudo apt clean
+    sudo apt autoclean
+
+========================================
+【B】WSL 子系统专项设置（VS2019 + WSL gdb 调试）
+========================================
+
+【B1. 文件权限设置（Windows 侧挂载目录）】
     sudo vi /etc/wsl.conf
         [automount]
         enabled    = true
@@ -149,28 +185,44 @@ apt autoclean
         if [[ "$(umask)" == '000' ]]; then
             umask 022
         fi
-    重启电脑
 
-【11. VS2019 + WSL gdb调试环境】
-apt -y install openssh-server
+    在 Windows 端执行 wsl --shutdown 后重新打开 WSL（或重启电脑）。
 
-如果提示"ptrace:Operation not permitted"类似或相关的错误提示，则执行以下命令：
-    echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+【B2. 安装并配置 SSH（供 VS2019 远程调试）】
+    sudo apt -y install openssh-server
 
-否则，设置root密码，gdb调试需要root权限
-    sudo su
-    passwd root
+    解决 "ptrace: Operation not permitted" 类错误：
+        echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+    持久化写法（重启后依然生效）：
+        sudo vi /etc/sysctl.d/10-ptrace.conf
+            kernel.yama.ptrace_scope = 0
+        sudo sysctl --system
 
-修改ssh配置，为了预防跟Windows端口冲突，直接改为23号端口
-    vi /etc/ssh/sshd_config
-        Port 23
-        PermitRootLogin yes
-        PasswordAuthentication yes
+    设置 root 密码（gdb 调试需要 root 权限）：
+        sudo passwd root
 
-service ssh --full-restart
+    修改 SSH 配置：
+        sudo vi /etc/ssh/sshd_config
+            Port 23
+            PermitRootLogin yes
+            PasswordAuthentication yes
+        sudo service ssh --full-restart
 
-gdb调试时，因为加载不到对应的.so导致的断点无法挂上，则需要将对应的动态库建立软连接添加到/root目录下：
-    sudo su
-    cd /root
-    touch make_symble_for_vs_gdb.sh
-        ln -sf /mnt/d/aaa/bbb/*.so ./
+    说明：此处与【A1】不同——改用 23 端口是为避开 Windows 侧 22 端口的冲突；
+          允许 root 登录是因为 VS2019 的 gdb 调试需要 root 权限。
+          此配置仅用于 WSL 本地调试环境，请勿套用到服务器。
+
+【B3. gdb 加载不到 .so 导致断点无法挂上时】
+    原因：编译产出的动态库不在 WSL 的库搜索路径中，需软链到 /root。
+    生成可执行脚本：
+        sudo su
+        cd /root
+        vi make_symbol_for_vs_gdb.sh
+        脚本内容（顶格输入）：
+            #!/bin/bash
+            # 将 Windows 侧编译产出的 .so 软链到 /root，供 VS2019 gdb 加载
+            ln -sf /mnt/d/aaa/bbb/*.so ./
+        chmod +x make_symbol_for_vs_gdb.sh
+        ./make_symbol_for_vs_gdb.sh
+
+    注意：/mnt/d/aaa/bbb 请替换为实际的 .so 输出目录。
