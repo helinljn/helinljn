@@ -12,20 +12,18 @@
     # 拒绝提交包含混合换行符的文件
     git config --global core.safecrlf true
 
-    # 设置最低限制和超时时间
+    # 设置最低限制和超时时间（低于 100 字节/秒并持续 10 秒则中断，避免长时间卡死）
     git config --global http.lowSpeedTime 10
     git config --global http.lowSpeedLimit 100
 
 2. 拉取代码
     git clone https://github.com/helinljn/helinljn.git ./helinljn
 
+    # 拉取并 rebase（本地有未提交改动时需先处理）
     git pull --rebase
 
-    git submodule init
-
-    git submodule update
-
-    git remote set-url origin https://521github.com/helinljn/helinljn.git
+    # 拉取子模块（含嵌套子模块）
+    git submodule update --init --recursive
 
 3. 分支相关
     # 显示所有标签
@@ -40,14 +38,48 @@
     # 创建 + 切换分支
     git checkout -b feature_xxx
 
-    # 删除本地分支
-    git branch -D feature_xxx
+    # 删除本地分支（-d 仅删已合并的；-D 强制删除未合并的）
+    git branch -d feature_xxx
 
     # 删除远端分支
     git push origin --delete feature_xxx
 
-    # 分支提交
-    git push origin feature_xxx
+    # 分支提交（首次推送加 -u 建立追踪，之后可直接 git push）
+    git push -u origin feature_xxx
 
     # 清除远程分支的本地缓存
     git fetch -p origin
+
+4. 日常操作
+    # 查看工作区状态
+    git status
+
+    # 暂存改动并提交
+    git add .
+    git commit -m "message"
+
+    # 查看提交日志（带分支图）
+    git log --oneline --graph --all
+
+    # 查看未暂存的差异
+    git diff
+
+    # 合并分支到当前分支
+    git merge feature_xxx
+
+    # 变基当前分支到指定分支
+    git rebase master
+
+    # 暂存当前改动（临时切换分支时用）
+    git stash
+    git stash pop
+
+5. 撤销
+    # 丢弃工作区某个文件的修改
+    git checkout -- file
+
+    # 撤销上一次提交，保留改动在工作区
+    git reset --soft HEAD^
+
+    # 回退到指定提交（丢弃之后的提交，谨慎）
+    git reset --hard <commit>
