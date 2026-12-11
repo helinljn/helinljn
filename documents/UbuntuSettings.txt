@@ -155,7 +155,17 @@
     关闭防火墙：
         sudo ufw disable
 
-【A9. SVN 搭建】
+【A9. 安装 fail2ban】
+    即使限制了 IP，也建议装个 fail2ban，自动封禁连续输错密码的 IP：
+    sudo apt install fail2ban -y
+    sudo systemctl enable --now fail2ban
+
+    sudo systemctl status fail2ban
+    sudo fail2ban-client status sshd
+
+    默认配置就能保护 SSH，无需额外改配置。
+
+【A10. SVN 搭建】
     sudo su
     mkdir -p /mydata/svn
     cd /mydata/svn
@@ -191,7 +201,7 @@
 
     注意：passwd 中密码为明文，已通过 chmod 限制文件权限，请勿再放宽。
 
-【A10. 常用工具安装】
+【A11. 常用工具安装】
     ntpdate 在 24.04 中已降级为过渡包，时间同步改用系统自带的 timedatectl：
         sudo timedatectl set-ntp true
         timedatectl status
@@ -204,7 +214,7 @@
         manpages manpages-dev binutils binutils-dev \
         patchelf pkg-config
 
-【A11. 最后清理动作】
+【A12. 最后清理动作】
     sudo apt autoremove
     sudo apt clean
     sudo apt autoclean
