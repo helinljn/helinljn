@@ -206,7 +206,7 @@
         sudo timedatectl set-ntp true
         timedatectl status
 
-    sudo apt remove vim
+    sudo apt remove -y vim vim-tiny
     sudo apt -y install vim \
         lrzsz dos2unix net-tools subversion \
         build-essential autoconf automake cmake libtool \
