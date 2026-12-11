@@ -20,13 +20,13 @@
     否则禁用 root 登录后将没有任何账户能远程登录系统。
 
     # 创建用户（交互式，按提示设置密码，其余信息可回车跳过）
-    adduser test_user
+    adduser <用户名>
 
     # 加入 sudo 组，使其能用 sudo 提权
-    usermod -aG sudo test_user
+    usermod -aG sudo <用户名>
 
     # 验证：确认用户已在 sudo 组内
-    id test_user
+    id <用户名>
 
     说明：当前以 root 操作，故命令无需加 sudo；
 
