@@ -14,7 +14,23 @@
 【A0. 版本】
     目标版本：Ubuntu 24.04 LTS (noble)
 
-【A1. SSH 安全配置：禁止 root 远程登录】
+【A1. 创建普通用户（务必在禁用 root 登录之前完成）】
+    安装后若只有 root 账户，先创建普通用户并授予 sudo 权限。
+    这一步必须在 A2（禁止 root 远程登录）之前做完，
+    否则禁用 root 登录后将没有任何账户能远程登录系统。
+
+    # 创建用户（交互式，按提示设置密码，其余信息可回车跳过）
+    adduser test_user
+
+    # 加入 sudo 组，使其能用 sudo 提权
+    usermod -aG sudo test_user
+
+    # 验证：确认用户已在 sudo 组内
+    id test_user
+
+    说明：当前以 root 操作，故命令无需加 sudo；
+
+【A2. SSH 安全配置：禁止 root 远程登录】
     sudo vi /etc/ssh/sshd_config
         PermitRootLogin no
         PasswordAuthentication yes
@@ -23,7 +39,10 @@
     其中的同名项会覆盖此处设置，需一并检查。
     sudo systemctl restart ssh
 
-【A2. 修改更新源为阿里云】
+    注意：重启 ssh 服务不要断开当前连接，先用新开一个终端
+          以 A1 创建的普通用户登录验证成功后，再关闭旧连接。
+
+【A3. 修改更新源为阿里云】
     sudo cp /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list.d/ubuntu.sources.bak
     sudo vi /etc/apt/sources.list.d/ubuntu.sources
     将源文件内容全部删除，并添加以下源：
@@ -50,14 +69,14 @@
         sudo mv -f systemd-sysusers.org systemd-sysusers
         cd ~
 
-【A3. ~/.bashrc 别名】
+【A4. ~/.bashrc 别名】
     # alias
     alias cp='cp -i'
     alias mv='mv -i'
     alias rm='rm -i'
     alias lla='ls -Alh'
 
-【A4. coredump 设置（持久化）】
+【A5. coredump 设置（持久化）】
     core 文件生成在进程当前工作目录：
         sudo vi /etc/sysctl.d/99-coredump.conf
             kernel.core_pattern = core_%e_%p
@@ -79,7 +98,7 @@
         %h  主机名
         %e  程序文件名
 
-【A5. 优化系统资源限制】
+【A6. 优化系统资源限制】
     sudo vi /etc/security/limits.conf
     在文件末尾加入以下选项：
         root soft core   unlimited
@@ -97,7 +116,7 @@
           LimitNOFILE=102400
           LimitCORE=infinity
 
-【A6. ufw 防火墙】
+【A7. ufw 防火墙】
     务必先放行端口再开启防火墙，否则会切断 SSH 连接：
         sudo ufw allow 22
         sudo ufw allow 8018
@@ -114,7 +133,7 @@
     关闭防火墙：
         sudo ufw disable
 
-【A7. SVN 搭建】
+【A8. SVN 搭建】
     sudo su
     mkdir -p /mydata/svn
     cd /mydata/svn
@@ -143,14 +162,14 @@
 
     启动服务：
         svnserve -d -r /mydata/svn
-    放行 3690 端口（见 A6）。
+    如需 SVN 远程访问需手动 sudo ufw allow 3690
 
     测试：
         svn co svn://127.0.0.1/hedalin ./shmilyl --username hedalin --password xxx
 
     注意：passwd 中密码为明文，已通过 chmod 限制文件权限，请勿再放宽。
 
-【A8. 常用工具安装】
+【A9. 常用工具安装】
     ntpdate 在 24.04 中已降级为过渡包，时间同步改用系统自带的 timedatectl：
         sudo timedatectl set-ntp true
         timedatectl status
@@ -163,7 +182,7 @@
         manpages manpages-dev binutils binutils-dev \
         patchelf pkg-config
 
-【A9. 最后清理动作】
+【A10. 最后清理动作】
     sudo apt autoremove
     sudo apt clean
     sudo apt autoclean
@@ -208,7 +227,7 @@
             PasswordAuthentication yes
         sudo service ssh --full-restart
 
-    说明：此处与【A1】不同——改用 23 端口是为避开 Windows 侧 22 端口的冲突；
+    说明：此处与【A2】不同——改用 23 端口是为避开 Windows 侧 22 端口的冲突；
           允许 root 登录是因为 VS2019 的 gdb 调试需要 root 权限。
           此配置仅用于 WSL 本地调试环境，请勿套用到服务器。
 
