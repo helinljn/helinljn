@@ -140,13 +140,8 @@
 
 【A8. ufw 防火墙】
     务必先放行端口再开启防火墙，否则会切断 SSH 连接：
-        sudo ufw allow 22           # 改端口前的临时放行，完成 A10 后再删
-        sudo ufw allow 8022         # A10 将使用的新 SSH 端口，提前放行
+        sudo ufw allow 22
         sudo ufw allow 8018
-
-    说明：22 与 8022 同时放行，是为了让 A8 → A10 之间的操作不中断连接；
-          等 A10 验证新端口登录成功后，再按 A10 删除 22 的放行。
-          云服务器还需在厂商控制台的安全组放行 8022。
 
     设置默认策略并开启：
         sudo ufw default deny incoming
@@ -169,53 +164,8 @@
     sudo fail2ban-client status sshd
 
     默认配置就能保护 SSH，无需额外改配置。
-    注意：默认 sshd jail 的 port = ssh（即 22）。若按 A10 修改 SSH 端口，
-          必须同步把 jail 的 port 改成新端口，否则封禁规则仍打在 22 上，
-          fail2ban 看似在封 IP，实际新端口依然可以被爆破（详见 A10）。
 
-【A10. 修改 SSH 端口（22 → 8022）】
-    目的：减少针对 22 端口的扫描与爆破。必须同时改 sshd、ufw、fail2ban 三处，
-          并在云服务器控制台放行新端口，少改一处就会"连不上"或"封禁无效"。
-          本步骤只针对【A】物理机/服务器；【B】WSL 的 SSH 用 23 端口，不受影响。
-
-    1) 改 sshd 配置（和 A3 是同一个文件）：
-        sudo vi /etc/ssh/sshd_config
-            Port 8022
-        # 若 /etc/ssh/sshd_config.d/ 下的 drop-in 含 Port 项，会覆盖此处，
-        # 需一并修改或删掉那一行（覆盖关系见 A3）
-        sudo sshd -t                       # 语法检查，无输出即通过
-
-    2) 重启 SSH 并验证（切勿断开当前连接）：
-        sudo systemctl restart ssh
-        # 新开一个终端，用新端口登录：
-        ssh -p 8022 <用户名>@<服务器IP>
-        # 确认能登录后再关闭旧连接；若失败，立刻用旧连接把 Port 改回 22
-
-    3) 同步防火墙（A8 已提前放行 8022，这里只删旧的 22）：
-        sudo ufw delete allow 22
-        sudo ufw status verbose
-        # 云服务器：同步删除安全组里的 22 规则、放行 8022（先加后删）
-
-    4) 同步 fail2ban（默认 jail 封的是 22，不改等于没装）：
-        sudo vi /etc/fail2ban/jail.d/sshd-port.conf
-            [sshd]
-            port = 8022
-        # 放 jail.d/ 独立文件，避免系统升级覆盖 jail.conf；
-        # 过渡期若 22 和 8022 都在监听，可写 port = ssh,8022
-        sudo fail2ban-client -t             # 校验配置
-        sudo systemctl restart fail2ban
-        sudo fail2ban-client status sshd
-
-        验证封禁端口确实已跟着改：
-        sudo fail2ban-client get sshd actions
-        sudo fail2ban-client get sshd action <上一步输出的动作名> port
-        # 期望输出 8022；若仍是 ssh/22，说明配置未生效，检查是否有
-        # jail.d/*.local 等更高优先级文件覆盖了 port
-
-    注意：客户端用 -p 8022 首次连接会提示 host key 变更，
-          因为 [IP]:8022 是 known_hosts 中的新条目，属正常现象。
-
-【A11. SVN 搭建】
+【A10. SVN 搭建】
     sudo su
     mkdir -p /mydata/svn
     cd /mydata/svn
@@ -251,7 +201,7 @@
 
     注意：passwd 中密码为明文，已通过 chmod 限制文件权限，请勿再放宽。
 
-【A12. 常用工具安装】
+【A11. 常用工具安装】
     ntpdate 在 24.04 中已降级为过渡包，时间同步改用系统自带的 timedatectl：
         sudo timedatectl set-ntp true
         timedatectl status
@@ -264,7 +214,7 @@
         manpages manpages-dev binutils binutils-dev \
         patchelf pkg-config
 
-【A13. 最后清理动作】
+【A12. 最后清理动作】
     sudo apt autoremove
     sudo apt clean
     sudo apt autoclean
