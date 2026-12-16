@@ -14,5 +14,4 @@ dependencies:
   - urllib3=2.8.0
   - pip
   - pip:
-    - django-unfold==0.110.1
     - PyMySQL[rsa]==1.2.4
