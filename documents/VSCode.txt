@@ -1,15 +1,17 @@
 【安装插件】
     1. Chinese (Simplified) (简体中文) Language Pack for Visual Studio Code
 
-    2. C/C++ Extension Pack
+    2. Markdown All in One
 
-    3. Python
+    3. C/C++ Extension Pack
 
-    4. Markdown All in One
+    4. Python
 
     5. Django(Baptiste Darthenay)
 
-    6. Database Client
+    6. Django ORM Intellisense(newdlops)
+
+    7. Database Client
 
 【下载地址】
     https://update.code.visualstudio.com/1.144.1/win32-x64/stable
