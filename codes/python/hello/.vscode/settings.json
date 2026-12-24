@@ -1,7 +1,14 @@
 {
+    "python.languageServer": "Pylance",
+    "python.analysis.autoIndent": true,
+    "python.analysis.typeCheckingMode": "off",
+    "python.analysis.completeFunctionParens": true,
     "python-envs.defaultEnvManager": "ms-python.python:conda",
     "python-envs.defaultPackageManager": "ms-python.python:conda",
-    "python.defaultInterpreterPath": "C:\\Users\\${env:USERNAME}\\.conda\\envs\\django52\\python.exe",
+    "python.defaultInterpreterPath": "C:\\Users\\helin\\.conda\\envs\\django52\\python.exe",
+
+    "djangoOrmIntellisense.autoStart": true,
+    "djangoOrmIntellisense.pythonInterpreter": "C:\\Users\\helin\\.conda\\envs\\django52\\python.exe",
 
     "search.exclude": {
         "**/aaa": true,
