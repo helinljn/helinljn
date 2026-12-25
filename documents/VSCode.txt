@@ -13,6 +13,8 @@
 
     7. Database Client
 
+    8. Tencent Cloud WorkBuddy Code
+
 【下载地址】
     https://update.code.visualstudio.com/1.144.1/win32-x64/stable
 
@@ -97,6 +99,26 @@
     "C_Cpp.intelliSenseUpdateDelay": 500,
     "C_Cpp.autoAddFileAssociations": false,
     "C_Cpp.autocompleteAddParentheses": true,
+
+    "codingcopilot.commitMessageLanguage": "en",
+    "codingcopilot.submitMessageShortcut": "Enter",
+    "codingcopilot.enableSmartTitle": true,
+    "codingcopilot.processDisplayMode": "detailed",
+    "codingcopilot.collapseProcessOnComplete": "onComplete",
+    "codingcopilot.stickyPrompt": true,
+    "codingcopilot.showComposerCollapseButton": true,
+    "codingcopilot.enableLsp": true,
+    "codingcopilot.enableInlineChat": true,
+    "codingcopilot.enableInlineChatIDEShortcutsTip": true,
+    "codingcopilot.enableAutoCompletions": true,
+    "codingcopilot.enableNextEditSuggestions": true,
+    "codingcopilot.generationPreference": "intelligentMode",
+    "codingcopilot.disableAnimations": false,
+    "codingcopilot.enableAuroraBorder": false,
+    "codingcopilot.enableStreamingMarquee": false,
+    "codingcopilot.enableAgenticHistorySearch": false,
+    "codingcopilot.enableKeepAndCommit": false,
+    "codingcopilot.projectMemoryEnabled": false,
 }
 
 【键盘设置】
