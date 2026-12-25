@@ -14,4 +14,4 @@ dependencies:
   - urllib3=2.8.0
   - pip
   - pip:
-    - PyMySQL[rsa]==1.2.4
+    - PyMySQL==1.2.4
