@@ -1,4 +1,4 @@
-# Miniconda下载地址，首选：Miniconda3-py312_26.9.4-1-Windows-x86_64
+# Miniconda下载地址，首选：Miniconda3-py312_26.10.0-0-Windows-x86_64
 # 安装时选择：Install for all users，不要勾选任何选项
 https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/?C=M&O=D
 
