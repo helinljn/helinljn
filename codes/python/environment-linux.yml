@@ -9,9 +9,7 @@ dependencies:
   - whitenoise=6.12.0
   - django-redis=7.0.0
   - redis-py=7.0.1
+  - pymysql=1.2.4
   - python-decouple=3.8
   - requests=2.34.2
   - urllib3=2.8.0
-  - pip
-  - pip:
-    - PyMySQL==1.2.4
