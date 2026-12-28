@@ -157,13 +157,51 @@
 
 【A9. 安装 fail2ban】
     即使限制了 IP，也建议装个 fail2ban，自动封禁连续输错密码的 IP：
-    sudo apt install fail2ban -y
-    sudo systemctl enable --now fail2ban
+        sudo apt install fail2ban -y
+        sudo systemctl enable --now fail2ban
 
-    sudo systemctl status fail2ban
-    sudo fail2ban-client status sshd
+        sudo systemctl status fail2ban
+        sudo fail2ban-client status sshd
 
-    默认配置就能保护 SSH，无需额外改配置。
+    默认配置（5 次失败封 10 分钟）已能防住绝大多数 SSH 爆破，通常无需改动。
+
+    查看所有监狱：
+        sudo fail2ban-client status
+    查看 sshd 状态：
+        sudo fail2ban-client status sshd
+    查看封禁历史：
+        sudo zgrep -E "Ban|Unban" /var/log/fail2ban.log*
+    手动解封 IP：
+        sudo fail2ban-client set sshd unbanip <IP>
+    手动封 IP：
+        sudo fail2ban-client set sshd banip <IP>
+
+    以下为进阶可选（仅当发现同一 IP 反复被封时再考虑）
+        默认 bantime 只有 10 分钟，对持续性爆破的肉鸡威慑不足，会出现
+        "封 10 分钟 → 解封 → 立刻再来"的循环。此时可启用 recidive 累犯监狱，
+        把反复被封的 IP 升级为长期封禁。
+
+    sudo vi /etc/fail2ban/jail.local
+        [recidive]
+        enabled  = true
+        # 累犯封 1 周
+        bantime  = 1w
+        # 1 天内
+        findtime = 1d
+        # 被封 3 次即升级长封
+        maxretry = 3
+        logpath  = /var/log/fail2ban.log
+        backend  = auto
+
+        [sshd]
+        enabled  = true
+        # 可选：把单次封禁从 10 分钟拉长到 1 小时
+        bantime  = 1h
+
+    改完【必须 restart】（新增监狱 reload 不会创建）：
+        sudo systemctl restart fail2ban
+        sudo fail2ban-client status
+        sudo fail2ban-client status recidive
 
 【A10. SVN 搭建】
     sudo su
