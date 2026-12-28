@@ -107,8 +107,8 @@
     "codingcopilot.enableSmartTitle": true,
     "codingcopilot.processDisplayMode": "detailed",
     "codingcopilot.collapseProcessOnComplete": "onComplete",
-    "codingcopilot.stickyPrompt": true,
-    "codingcopilot.showComposerCollapseButton": true,
+    "codingcopilot.stickyPrompt": false,
+    "codingcopilot.showComposerCollapseButton": false,
     "codingcopilot.enableLsp": true,
     "codingcopilot.enableInlineChat": true,
     "codingcopilot.enableInlineChatIDEShortcutsTip": true,
@@ -120,6 +120,9 @@
     "codingcopilot.enableStreamingMarquee": false,
     "codingcopilot.enableAgenticHistorySearch": false,
     "codingcopilot.enableKeepAndCommit": false,
+    "codingcopilot.enableCrossSessionSearch": false,
+    "codingcopilot.securityGuardEnabled": false,
+    "codingcopilot.securityAuditEnabled": false,
     "codingcopilot.projectMemoryEnabled": false,
 }
 
