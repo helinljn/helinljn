@@ -169,6 +169,8 @@
         sudo fail2ban-client status
     查看 sshd 状态：
         sudo fail2ban-client status sshd
+    查看 recidive 状态：
+        sudo fail2ban-client status recidive
     查看封禁历史：
         sudo zgrep -E "Ban|Unban" /var/log/fail2ban.log*
     手动解封 IP：
@@ -200,8 +202,6 @@
 
     改完【必须 restart】（新增监狱 reload 不会创建）：
         sudo systemctl restart fail2ban
-        sudo fail2ban-client status
-        sudo fail2ban-client status recidive
 
 【A10. SVN 搭建】
     sudo su
