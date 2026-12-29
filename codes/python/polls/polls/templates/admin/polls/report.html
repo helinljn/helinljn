@@ -1,0 +1,96 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:polls_question_changelist' %}">投票问题</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <h1>{{ title }}</h1>
+
+  <ul class="object-tools">
+    <li><a href="{% url 'admin:polls_question_export_all' %}">导出全部结果 (CSV)</a></li>
+    {% if not is_overall %}
+    <li><a href="{% url 'admin:polls_question_export' stats.question.pk %}">导出本题结果 (CSV)</a></li>
+    <li><a href="{% url 'admin:polls_question_change' stats.question.pk %}">编辑问题</a></li>
+    {% endif %}
+    <li><a href="{% url 'admin:polls_question_changelist' %}">返回问题列表</a></li>
+  </ul>
+
+  <div class="module">
+    <table>
+      <thead>
+        <tr><th colspan="{{ summary|length }}">统计概览</th></tr>
+        <tr>
+          {% for metric in summary %}<th>{{ metric.label }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          {% for metric in summary %}<td>{{ metric.value }}</td>{% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_overall %}
+  <div class="module">
+    <table>
+      <caption>各题目投票情况</caption>
+      <thead>
+        <tr>
+          <th>ID</th><th>调研问题</th><th>发布日期</th><th>选项数</th>
+          <th>总票数</th><th>领先选项</th><th>领先占比</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td>{{ item.question.id }}</td>
+          <td>{{ item.question.question_text }}</td>
+          <td>{{ item.question.pub_date|date:"Y-m-d H:i" }}</td>
+          <td>{{ item.choice_count }}</td>
+          <td>{{ item.total_votes }}</td>
+          <td>{% if item.leader %}{{ item.leader.choice_text }}{% else %}—{% endif %}</td>
+          <td>{% if item.leader %}{{ item.leader_share|floatformat:1 }}%{% else %}—{% endif %}</td>
+          <td><a href="{% url 'admin:polls_question_report' item.question.pk %}">查看统计</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8">暂无投票问题。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="module">
+    <table>
+      <caption>选项明细（按票数降序）</caption>
+      <thead>
+        <tr><th>选项</th><th>票数</th><th>得票率</th><th>占比</th></tr>
+      </thead>
+      <tbody>
+      {% for row in stats.rows %}
+        <tr>
+          <td>{{ row.choice_text }}</td>
+          <td>{{ row.votes }}</td>
+          <td>{{ row.share|floatformat:1 }}%</td>
+          <td>
+            <div style="background:#eee;height:10px;width:160px;">
+              <div style="background:#417690;height:10px;width:{{ row.share|floatformat:1 }}%;"></div>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">该问题还没有选项。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
