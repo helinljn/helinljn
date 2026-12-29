@@ -10,13 +10,14 @@
     "djangoOrmIntellisense.autoStart": true,
     "djangoOrmIntellisense.pythonInterpreter": "C:\\Users\\helin\\.conda\\envs\\django52\\python.exe",
 
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/__pycache__": true
+    },
+
     "search.exclude": {
         "**/aaa": true,
         "**/bbb": true
-    },
-
-    "files.exclude": {
-        "**/.git": true,
-        "**/.svn": true
     }
 }
