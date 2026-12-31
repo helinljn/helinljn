@@ -1,0 +1,43 @@
+-----------------
+-- SSH 反向隧道 --
+-----------------
+
+用途：让云服务器通过本地电脑上的代理访问 GitHub 等外网资源。
+      建连方向：本地 Windows 主动 SSH 连接云服；
+      流量方向：云服程序 -> 云服 127.0.0.1:10801 -> 隧道 -> 本地代理 -> GitHub。
+      仅对显式配置了代理的程序生效，不改变云服全局网络与防火墙设置。
+
+环境约定：
+    本地：Windows，代理为 Clash 127.0.0.1:7897（Fallout 为 127.0.0.1:7990）
+    云服：Ubuntu 24.04，用户 user，IP 记为 <云服IP>
+    云服转发端口：10801
+
+1. 前置确认
+    # 本地能正常 SSH 登录云服
+    ssh user@<云服IP>
+
+    # 本地代理端口可用（Clash 用 7897；Fallout 换成 7990）
+    curl -x http://127.0.0.1:7897 -I https://github.com
+
+    注意：无需修改云服安全组或 ufw 防火墙，隧道仅绑定云服的 127.0.0.1，不会把本地代理暴露到公网。
+
+2. 本地建立反向隧道
+    # 在本地 WSL 执行后无输出且光标停住即正常
+    ssh -N -R 127.0.0.1:10801:127.0.0.1:7897 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes user@<云服IP>
+
+    说明：
+        -N  不打开远程 shell，仅做端口转发
+        -R  反向转发：云服 10801 -> 本地 7897
+        ServerAliveInterval / ServerAliveCountMax  保活，防止 NAT 超时断连
+        ExitOnForwardFailure  远端端口绑定失败时立即退出，便于发现错误
+    此终端窗口必须保持开启（最小化没问题），关闭即断开隧道。
+
+3. 云服验证隧道
+    # 另开终端登录云服，测试经隧道访问 GitHub
+    curl -x http://127.0.0.1:10801 -I https://github.com
+
+    返回 HTTP/2 200 或 HTTP/1.1 200 等响应头即打通；
+    若报 Connection refused，说明隧道未建立或已断开。
+
+    # 查看云服上 10801 是否处于监听
+    ss -ltnp | grep 10801
